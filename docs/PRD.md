@@ -66,7 +66,7 @@
 - **Calendar View (Fase 2):** Tampilan kalender bulanan dengan indikator *deadline badge*.
 
 #### FR-ACAD-05: Urgency Sorting Engine
-- Sistem otomatis menghitung `urgencyScore` (0-100) berbasis formula waktu, prioritas, dan estimasi beban kerja (detail di [AI-LOGIC.md](file:///f:/Projects/Felys/AI-LOGIC.md)).
+- Sistem otomatis menghitung `urgencyScore` (0-100) berbasis formula waktu, prioritas, dan estimasi beban kerja (detail di [AI-LOGIC.md](AI-LOGIC.md)).
 - Mendukung *manual drag & drop reorder* (override).
 
 ---
@@ -174,9 +174,9 @@
 
 ## 7. Referensi Dokumen Terkait
 
-- **Fitur Lengkap:** [FEATURES.md](file:///f:/Projects/Felys/FEATURES.md)
-- **Algoritma & Formula AI:** [AI-LOGIC.md](file:///f:/Projects/Felys/AI-LOGIC.md)
-- **Struktur Database & ERD:** [DATABASE-SCHEMA.md](file:///f:/Projects/Felys/DATABASE-SCHEMA.md)
-- **Design System & Palet Warna:** [UI.md](file:///f:/Projects/Felys/UI.md)
-- **User Flow & Interaksi:** [UX.md](file:///f:/Projects/Felys/UX.md)
-- **Brand Identity & Tone of Voice:** [BRANDING.md](file:///f:/Projects/Felys/BRANDING.md)
+- **Fitur Lengkap:** [FEATURES.md](FEATURES.md)
+- **Algoritma & Formula AI:** [AI-LOGIC.md](AI-LOGIC.md)
+- **Struktur Database & ERD:** [DATABASE-SCHEMA.md](DATABASE-SCHEMA.md)
+- **Design System & Palet Warna:** [UI.md](UI.md)
+- **User Flow & Interaksi:** [UX.md](UX.md)
+- **Brand Identity & Tone of Voice:** [BRANDING.md](BRANDING.md)

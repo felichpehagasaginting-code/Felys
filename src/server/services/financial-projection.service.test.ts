@@ -15,6 +15,19 @@ describe("FinancialProjectionService", () => {
     expect(timeline.daysNeeded).toBe(50);
   });
 
+  it("does not silently clamp low daily savings rates", () => {
+    // Rp 1.000.000 target, Rp 500/hari => 2.000 hari (bukan 1.000 hari)
+    const timeline = FinancialProjectionService.calculateGoalTimeline(0, 1000000, 500);
+    expect(timeline.daysNeeded).toBe(2000);
+    expect(timeline.dailyRate).toBe(500);
+  });
+
+  it("rejects non-positive daily savings rates instead of faking a projection", () => {
+    expect(() => FinancialProjectionService.calculateGoalTimeline(0, 1000000, 0)).toThrow(RangeError);
+    expect(() => FinancialProjectionService.calculateGoalTimeline(0, 1000000, -500)).toThrow(RangeError);
+    expect(() => FinancialProjectionService.simulateDaysSaved(0, 1000000, 0, 5000)).toThrow(RangeError);
+  });
+
   it("simulates days saved with extra daily savings", () => {
     // Rp 0 current, Rp 300.000 target, base 10.000/day (30 days) -> extra 5.000/day (15.000/day = 20 days)
     // Saved: 10 days

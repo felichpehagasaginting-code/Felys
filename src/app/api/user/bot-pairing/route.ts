@@ -11,8 +11,8 @@ export async function GET(req: Request) {
     const uid = await getVerifiedUid(req);
     if (!uid) return stdError("UNAUTHORIZED", "Silakan masuk akun terlebih dahulu.", 401);
 
-    const isPaired = TelegramBotService.isUserPaired(uid);
-    const chatId = TelegramBotService.getChatIdByUid(uid);
+    const isPaired = await TelegramBotService.isUserPaired(uid);
+    const chatId = await TelegramBotService.getChatIdByUid(uid);
 
     return stdSuccess({
       isPaired,
@@ -30,7 +30,7 @@ export async function POST(req: Request) {
     const uid = await getVerifiedUid(req);
     if (!uid) return stdError("UNAUTHORIZED", "Silakan masuk akun terlebih dahulu.", 401);
 
-    const code = TelegramBotService.generatePairingCode(uid);
+    const code = await TelegramBotService.generatePairingCode(uid);
     const botUsername = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || "FelysAssistantBot";
 
     return stdSuccess({
@@ -50,7 +50,7 @@ export async function DELETE(req: Request) {
     const uid = await getVerifiedUid(req);
     if (!uid) return stdError("UNAUTHORIZED", "Silakan masuk akun terlebih dahulu.", 401);
 
-    const removed = TelegramBotService.unpairUser(uid);
+    const removed = await TelegramBotService.unpairUser(uid);
     return stdSuccess({ success: true, removed });
   } catch (e: unknown) {
     return stdError("INTERNAL_ERROR", e instanceof Error ? e.message : "Gagal memutuskan koneksi bot.", 500);

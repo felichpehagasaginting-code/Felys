@@ -18,6 +18,9 @@ import { Button } from "@/components/ui/Button";
 import { PomodoroWidget } from "@/components/academic/PomodoroWidget";
 import { ScratchpadPanel } from "@/components/shared/ScratchpadPanel";
 import { OnboardingWizard } from "@/components/shared/OnboardingWizard";
+import { SyncStatusBanner } from "@/components/shared/SyncStatusBanner";
+import { CommandPalette } from "@/components/shared/CommandPalette";
+import { HelpShortcutsModal } from "@/components/shared/HelpShortcutsModal";
 import { useKeyboardShortcuts } from "@/lib/use-keyboard-shortcuts";
 import { useAIStore } from "@/stores/use-ai-store";
 import { OfflineStatusBanner } from "@/components/shared/OfflineStatusBanner";
@@ -27,7 +30,7 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { activeMode } = useModeStore();
+  const { activeMode, setActiveMode } = useModeStore();
   const { user, isLoading } = useAuthStore();
   const { initFirestoreSync } = useDataStore();
   const { toggleDrawer } = useAIStore();
@@ -40,6 +43,8 @@ export default function DashboardLayout({
 
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [isFinanceModalOpen, setIsFinanceModalOpen] = useState(false);
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
   // P6-B: FAB sembunyi saat scroll ke bawah, muncul saat scroll ke atas
   const [isFabVisible, setIsFabVisible] = useState(true);
 
@@ -100,15 +105,26 @@ export default function DashboardLayout({
     }
   };
 
-  // P2: N = tambah cepat, F = asisten Fio (nonaktif saat mengetik/modal terbuka)
-  useKeyboardShortcuts({ onQuickAdd: handleQuickAdd, onToggleFio: toggleDrawer });
+  useKeyboardShortcuts({
+    onQuickAdd: handleQuickAdd,
+    onToggleFio: toggleDrawer,
+    onOpenCommandPalette: () => setIsCommandPaletteOpen((prev) => !prev),
+    onSwitchMode: () =>
+      setActiveMode(activeMode === "academic" ? "finance" : "academic"),
+    onOpenHelp: () => setIsHelpOpen(true),
+  });
 
   return (
     <div className="min-h-screen min-h-dvh flex flex-col bg-background text-foreground transition-colors duration-300">
       <ScrollProgress />
       <OfflineStatusBanner />
+      <SyncStatusBanner />
       {/* Top Navbar */}
-      <Navbar onOpenQuickAdd={handleQuickAdd} />
+      <Navbar
+        onOpenQuickAdd={handleQuickAdd}
+        onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+        onOpenHelp={() => setIsHelpOpen(true)}
+      />
 
       {/* Auth Banner if not signed in */}
       {!isLoading && !user && (
@@ -177,6 +193,20 @@ export default function DashboardLayout({
       <NumpadQuickEntry
         isOpen={isFinanceModalOpen}
         onClose={() => setIsFinanceModalOpen(false)}
+      />
+
+      {/* Command Palette (Ctrl/Cmd+K) & Help Modal (?) */}
+      <CommandPalette
+        isOpen={isCommandPaletteOpen}
+        onClose={() => setIsCommandPaletteOpen(false)}
+        onQuickAdd={handleQuickAdd}
+        onToggleFio={toggleDrawer}
+        onOpenHelp={() => setIsHelpOpen(true)}
+      />
+      <HelpShortcutsModal
+        isOpen={isHelpOpen}
+        onClose={() => setIsHelpOpen(false)}
+        onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
       />
     </div>
   );

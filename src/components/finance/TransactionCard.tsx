@@ -5,6 +5,7 @@ import { Transaction } from "@/types/finance";
 import { useDataStore } from "@/stores/use-data-store";
 import { formatCurrencyIDR, formatDateRelative } from "@/lib/utils";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { getUserFriendlyError } from "@/lib/error-messages";
 import { triggerHaptic } from "@/lib/haptics";
 import { playThud, playPop } from "@/lib/sounds";
 import { SwipeableCard } from "@/components/ui/SwipeableCard";
@@ -81,6 +82,9 @@ export function TransactionCard({ transaction }: TransactionCardProps) {
           },
         },
       });
+    } catch (err) {
+      const friendly = getUserFriendlyError(err, "menghapus transaksi");
+      toast.error(friendly.title, { description: friendly.description });
     } finally {
       setIsDeleting(false);
     }
@@ -89,7 +93,7 @@ export function TransactionCard({ transaction }: TransactionCardProps) {
   return (
     <>
       <SwipeableCard
-        onSwipeLeft={handleDelete}
+        onSwipeLeft={() => setIsConfirmOpen(true)}
         leftLabel="Hapus"
       >
         <div className="group flex items-center justify-between p-3.5 rounded-2xl bg-surface border border-border hover:shadow-soft transition-all">

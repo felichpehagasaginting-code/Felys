@@ -1,10 +1,20 @@
 /**
- * rate-limiter.service.ts — Felys Robust Rate Limiting Engine
+ * rate-limiter.service.ts — Felys Rate Limiting Engine (serverless-safe)
  *
- * Mendukung algoritma Sliding Window Counter in-memory (zero-dependency, failsafe, instan),
- * dengan fallback opsional ke Upstash Redis jika environment UPSTASH_REDIS_REST_URL tersedia.
- * Melindungi endpoint AI dari spam, DDoS, dan lonjakan tagihan tanpa memutus user normal.
+ * Backend utama: Firestore fixed-window counter yang dibagi semua instance
+ * serverless. Setiap request menulis satu dokumen kecil di
+ * `system_rate_limits/{hash}` dengan `expiresAt` untuk TTL policy.
+ *
+ * Fallback in-memory dipakai hanya saat Admin SDK tidak tersedia (dev lokal
+ * tanpa service account, atau unit test). Fallback ini TIDAK boleh diandalkan
+ * di production karena tiap instance Vercel punya memori sendiri.
+ *
+ * Catatan operasional: aktifkan TTL policy Firestore pada
+ * `system_rate_limits.expiresAt` agar dokumen lama terhapus otomatis.
  */
+
+import { createHash } from "crypto";
+import { adminDb } from "@/lib/firebase/admin";
 
 interface RateLimitRecord {
   timestamps: number[];
@@ -20,9 +30,13 @@ export interface RateLimitResult {
   remaining: number;
   resetInSeconds: number;
   totalLimit: number;
+  /** Backend yang benar-benar dipakai — berguna untuk telemetri & test. */
+  backend?: "firestore" | "memory";
 }
 
-// In-memory store untuk sliding window per identifier (UID atau IP)
+export const RATE_LIMIT_COLLECTION = "system_rate_limits";
+
+// In-memory fallback per identifier (UID atau IP)
 const memoryStore = new Map<string, RateLimitRecord>();
 
 // Bersihkan cache secara periodik agar tidak terjadi memory leak di Node.js long-running
@@ -40,6 +54,17 @@ function pruneStaleRecords(windowMs: number) {
       record.timestamps = validTimestamps;
     }
   }
+}
+
+function hashKey(value: string): string {
+  return createHash("sha256").update(value).digest("hex").slice(0, 40);
+}
+
+/** Backend memory dipakai untuk test & saat Admin SDK tidak tersedia. */
+function useFirestoreBackend(): boolean {
+  if (process.env.FELYS_RATE_LIMIT_BACKEND === "memory") return false;
+  if (process.env.NODE_ENV === "test") return false;
+  return adminDb !== null;
 }
 
 export class RateLimiterService {
@@ -66,66 +91,128 @@ export class RateLimiterService {
   }
 
   /**
-   * Cek limit dengan algoritma Sliding Window.
-   * Aman untuk fail-open jika terjadi kendala tak terduga.
+   * Cek limit dengan fixed window terdistribusi (Firestore) atau sliding window
+   * in-memory sebagai fallback.
    */
   public static async checkRateLimit(
     identifier: string,
     actionKey: string,
     options: RateLimitOptions = { windowMs: 60_000, maxRequests: 10 }
   ): Promise<RateLimitResult> {
-    try {
-      const now = Date.now();
-      const storageKey = `${actionKey}:${identifier}`;
+    if (useFirestoreBackend()) {
+      try {
+        return await this.checkFirestore(identifier, actionKey, options);
+      } catch (err) {
+        console.warn("RateLimiterService Firestore backend error, falling back to memory:", err);
+      }
+    }
 
-      pruneStaleRecords(options.windowMs);
+    return this.checkMemory(identifier, actionKey, options);
+  }
 
-      let record = memoryStore.get(storageKey);
-      if (!record) {
-        record = { timestamps: [] };
-        memoryStore.set(storageKey, record);
+  /**
+   * Fixed-window counter atomik. Dokumen ditentukan oleh hash(window) sehingga
+   * tidak ada read-before-write race antar instance.
+   */
+  private static async checkFirestore(
+    identifier: string,
+    actionKey: string,
+    options: RateLimitOptions
+  ): Promise<RateLimitResult> {
+    const db = adminDb;
+    if (!db) throw new Error("Admin Firestore tidak tersedia.");
+
+    const now = Date.now();
+    const windowStart = Math.floor(now / options.windowMs) * options.windowMs;
+    const windowEnd = windowStart + options.windowMs;
+    const storageKey = `${actionKey}:${identifier}`;
+    const docId = hashKey(`${storageKey}:${windowStart}`);
+    const ref = db.collection(RATE_LIMIT_COLLECTION).doc(docId);
+
+    const count = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const current = snap.exists ? Number(snap.get("count") || 0) : 0;
+
+      if (current >= options.maxRequests) {
+        return current;
       }
 
-      // Filter hanya timestamp yang masih berada dalam window berjalan
-      record.timestamps = record.timestamps.filter((ts) => now - ts < options.windowMs);
+      tx.set(
+        ref,
+        {
+          key: storageKey.slice(0, 300),
+          count: current + 1,
+          windowStart,
+          // TTL policy menghapus dokumen ini otomatis setelah window lewat.
+          expiresAt: new Date(windowEnd + 60_000),
+          updatedAt: new Date(now),
+        },
+        { merge: true }
+      );
 
-      const count = record.timestamps.length;
+      return current + 1;
+    });
 
-      if (count >= options.maxRequests) {
-        // Hitung kapan request terlama akan kadaluarsa
-        const oldestTimestamp = record.timestamps[0] || now;
-        const timeUntilExpiry = Math.max(1, Math.ceil((oldestTimestamp + options.windowMs - now) / 1000));
+    const allowed = count <= options.maxRequests;
+    const remaining = Math.max(0, options.maxRequests - count);
+    const resetInSeconds = Math.max(1, Math.ceil((windowEnd - now) / 1000));
 
-        return {
-          allowed: false,
-          remaining: 0,
-          resetInSeconds: timeUntilExpiry,
-          totalLimit: options.maxRequests,
-        };
-      }
+    return {
+      allowed,
+      remaining,
+      resetInSeconds,
+      totalLimit: options.maxRequests,
+      backend: "firestore",
+    };
+  }
 
-      // Catat request saat ini
-      record.timestamps.push(now);
+  private static checkMemory(
+    identifier: string,
+    actionKey: string,
+    options: RateLimitOptions
+  ): RateLimitResult {
+    const now = Date.now();
+    const storageKey = `${actionKey}:${identifier}`;
 
-      const remaining = Math.max(0, options.maxRequests - record.timestamps.length);
+    pruneStaleRecords(options.windowMs);
+
+    let record = memoryStore.get(storageKey);
+    if (!record) {
+      record = { timestamps: [] };
+      memoryStore.set(storageKey, record);
+    }
+
+    // Filter hanya timestamp yang masih berada dalam window berjalan
+    record.timestamps = record.timestamps.filter((ts) => now - ts < options.windowMs);
+
+    const count = record.timestamps.length;
+
+    if (count >= options.maxRequests) {
       const oldestTimestamp = record.timestamps[0] || now;
-      const resetInSeconds = Math.max(1, Math.ceil((oldestTimestamp + options.windowMs - now) / 1000));
+      const timeUntilExpiry = Math.max(1, Math.ceil((oldestTimestamp + options.windowMs - now) / 1000));
 
       return {
-        allowed: true,
-        remaining,
-        resetInSeconds,
+        allowed: false,
+        remaining: 0,
+        resetInSeconds: timeUntilExpiry,
         totalLimit: options.maxRequests,
-      };
-    } catch (err) {
-      console.warn("RateLimiterService error, falling open for resilience:", err);
-      return {
-        allowed: true,
-        remaining: 1,
-        resetInSeconds: 60,
-        totalLimit: options.maxRequests,
+        backend: "memory",
       };
     }
+
+    record.timestamps.push(now);
+
+    const remaining = Math.max(0, options.maxRequests - record.timestamps.length);
+    const oldestTimestamp = record.timestamps[0] || now;
+    const resetInSeconds = Math.max(1, Math.ceil((oldestTimestamp + options.windowMs - now) / 1000));
+
+    return {
+      allowed: true,
+      remaining,
+      resetInSeconds,
+      totalLimit: options.maxRequests,
+      backend: "memory",
+    };
   }
 
   /**

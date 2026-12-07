@@ -35,6 +35,9 @@ import { triggerHaptic } from "@/lib/haptics";
 import { playTick, playSuccessChime } from "@/lib/sounds";
 import { IOSSegmentedControl, SegmentOption } from "@/components/ui/IOSSegmentedControl";
 import { formatCurrencyIDR, cn, getBudgetStatusConfig } from "@/lib/utils";
+import { getUserFriendlyError } from "@/lib/error-messages";
+import { toast } from "sonner";
+import { AlertCircle } from "lucide-react";
 
 interface NumpadQuickEntryProps {
   isOpen: boolean;
@@ -191,6 +194,8 @@ export function NumpadQuickEntry({ isOpen, onClose }: NumpadQuickEntryProps) {
       onClose();
     } catch (err) {
       console.error("Error saving transaction:", err);
+      const friendly = getUserFriendlyError(err, "menyimpan transaksi");
+      toast.error(friendly.title, { description: friendly.description });
     } finally {
       setIsSubmitting(false);
     }
@@ -316,6 +321,18 @@ export function NumpadQuickEntry({ isOpen, onClose }: NumpadQuickEntryProps) {
                   );
                 })}
               </div>
+              {type === "expense" &&
+                selectedAccountId &&
+                (() => {
+                  const chosen = accounts.find((a) => a.id === selectedAccountId);
+                  if (!chosen || numAmount <= 0 || numAmount <= chosen.currentBalance) return null;
+                  return (
+                    <p className="mt-1.5 text-[11px] font-semibold text-[#D9821E] flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      Nominal melebihi saldo {chosen.name} ({formatCurrencyIDR(chosen.currentBalance)}).
+                    </p>
+                  );
+                })()}
             </div>
           )}
 

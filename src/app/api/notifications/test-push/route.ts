@@ -21,6 +21,10 @@ export async function POST(req: Request) {
       tag: "felys-test-push",
     });
 
+    if (result.error) {
+      return stdError("PUSH_NOT_CONFIGURED", result.error, 503);
+    }
+
     if (result.sent === 0 && result.failed === 0) {
       return stdError(
         "NO_SUBSCRIPTION",

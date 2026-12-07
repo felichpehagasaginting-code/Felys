@@ -21,8 +21,9 @@ import { useAuthStore } from "@/stores/use-auth-store";
 import { ChartSkeleton } from "@/components/ui/Skeleton";
 const DonutExpenseChart = dynamic(() => import("@/components/finance/DonutExpenseChart").then((m) => m.DonutExpenseChart), { ssr: false, loading: () => <ChartSkeleton /> });
 import { Button } from "@/components/ui/Button";
+import { FinanceNavTabs } from "@/components/finance/FinanceNavTabs";
+import { getUserFriendlyError } from "@/lib/error-messages";
 import { formatCurrencyIDR } from "@/lib/utils";
-import { generateFinancialStatementPDF } from "@/lib/pdf-generator";
 import { triggerHaptic } from "@/lib/haptics";
 import { toast } from "sonner";
 
@@ -34,10 +35,13 @@ export default function FinanceReportsPage() {
   const summary = getMonthlyBudgetSummary();
   const daily = getDailyAllowanceSummary();
 
-  const handleDownloadPDF = () => {
+  const handleDownloadPDF = async () => {
     try {
       setIsDownloading(true);
       triggerHaptic("medium");
+
+      // jsPDF + autotable (~143 kB) hanya dimuat saat user benar-benar export.
+      const { generateFinancialStatementPDF } = await import("@/lib/pdf-generator");
 
       generateFinancialStatementPDF({
         studentName: user?.displayName || "Mahasiswa Felys",
@@ -51,7 +55,8 @@ export default function FinanceReportsPage() {
       toast.success("Laporan Keuangan PDF berhasil diunduh!");
     } catch (err) {
       console.error(err);
-      toast.error("Gagal mengunduh dokumen PDF.");
+      const friendly = getUserFriendlyError(err, "mengunduh laporan PDF");
+      toast.error(friendly.title, { description: friendly.description });
     } finally {
       setIsDownloading(false);
     }
@@ -59,6 +64,8 @@ export default function FinanceReportsPage() {
 
   return (
     <div className="space-y-6">
+      <FinanceNavTabs />
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -73,14 +80,15 @@ export default function FinanceReportsPage() {
 
         <Button
           onClick={handleDownloadPDF}
-          disabled={isDownloading}
+          isLoading={isDownloading}
+          loadingText="Menyiapkan PDF..."
           variant="finance"
           size="md"
           className="rounded-2xl shadow-soft flex items-center gap-2 group"
           title="Unduh dokumen PDF A4 resmi siap kirim ke orang tua atau beasiswa"
         >
           <FileText className="w-4 h-4 transition-transform group-hover:scale-110" />
-          <span>{isDownloading ? "Menyiapkan PDF..." : "Unduh PDF untuk Ortu"}</span>
+          <span>Unduh PDF untuk Ortu</span>
         </Button>
       </div>
 

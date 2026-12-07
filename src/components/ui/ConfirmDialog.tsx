@@ -3,7 +3,7 @@
 import React from "react";
 import { Modal, ModalContent } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
-import { AlertTriangle, Trash2 } from "lucide-react";
+import { AlertTriangle, Info, Trash2 } from "lucide-react";
 
 interface ConfirmDialogProps {
   isOpen: boolean;
@@ -14,6 +14,8 @@ interface ConfirmDialogProps {
   confirmText?: string;
   cancelText?: string;
   isSubmitting?: boolean;
+  variant?: "danger" | "warning" | "info";
+  icon?: React.ReactNode;
 }
 
 export function ConfirmDialog({
@@ -25,6 +27,8 @@ export function ConfirmDialog({
   confirmText = "Ya, Hapus",
   cancelText = "Batal",
   isSubmitting = false,
+  variant = "danger",
+  icon,
 }: ConfirmDialogProps) {
   if (!isOpen) return null;
 
@@ -33,13 +37,33 @@ export function ConfirmDialog({
     onClose();
   };
 
+  const badgeStyle =
+    variant === "danger"
+      ? "bg-[#FFE8EA] dark:bg-[#3D2528] text-[#FF7A85]"
+      : variant === "warning"
+        ? "bg-[#FFF3DC] dark:bg-[#3D311E] text-[#D9821E]"
+        : "bg-[#EDE5FF] dark:bg-[#332B45] text-[#7C5CFA]";
+
+  const confirmVariant = variant === "danger" ? "danger" : "primary";
+
+  const defaultIcon =
+    variant === "danger" ? (
+      <Trash2 className="w-6 h-6" />
+    ) : variant === "warning" ? (
+      <AlertTriangle className="w-6 h-6" />
+    ) : (
+      <Info className="w-6 h-6" />
+    );
+
   return (
     <Modal open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <ModalContent className="max-w-sm sm:max-w-md p-6">
         <div className="flex flex-col items-center text-center space-y-3 pt-2">
-          {/* Warning Icon Badge */}
-          <div className="w-12 h-12 rounded-2xl bg-[#FFE8EA] dark:bg-[#3D2528] text-[#FF7A85] flex items-center justify-center shadow-soft">
-            <Trash2 className="w-6 h-6" />
+          {/* Icon Badge */}
+          <div
+            className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-soft ${badgeStyle}`}
+          >
+            {icon ?? defaultIcon}
           </div>
 
           <div className="space-y-1">
@@ -63,13 +87,13 @@ export function ConfirmDialog({
             </Button>
             <Button
               type="button"
-              variant="danger"
+              variant={confirmVariant}
               size="sm"
               onClick={handleConfirm}
-              disabled={isSubmitting}
-              className="flex-1 rounded-xl bg-[#FF7A85] hover:bg-[#E56873] text-white font-bold"
+              isLoading={isSubmitting}
+              className="flex-1 rounded-xl font-bold"
             >
-              {isSubmitting ? "Menghapus..." : confirmText}
+              {confirmText}
             </Button>
           </div>
         </div>

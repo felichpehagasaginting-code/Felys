@@ -100,7 +100,7 @@ export function TaskCard({ task, onEdit }: TaskCardProps) {
     <>
       <SwipeableCard
         onSwipeRight={() => handleToggleDone()}
-        onSwipeLeft={handleDelete}
+        onSwipeLeft={() => setIsConfirmOpen(true)}
         rightLabel={isDone ? "Batal" : "Selesai"}
         leftLabel="Hapus"
       >

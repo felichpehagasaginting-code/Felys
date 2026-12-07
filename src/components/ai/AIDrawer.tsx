@@ -48,6 +48,7 @@ export function AIDrawer() {
     closeDrawer,
     messages,
     addMessage,
+    updateMessage,
     isLoading,
     setLoading,
     clearMessages,
@@ -211,6 +212,22 @@ export function AIDrawer() {
       setTimeout(() => inputRef.current?.focus(), 150);
     }
   }, [messages, isDrawerOpen]);
+
+  // Kunci scroll halaman belakang (termasuk Lenis) & izinkan Escape untuk menutup drawer
+  useEffect(() => {
+    if (!isDrawerOpen) return;
+    window.__lenis?.stop();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        closeDrawer();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.__lenis?.start();
+    };
+  }, [isDrawerOpen, closeDrawer]);
 
   // Handle trigger from pendingPrompt (e.g. from InsightCard "Tanya Fio")
   useEffect(() => {
@@ -397,19 +414,39 @@ export function AIDrawer() {
         throw new Error("Chat response failed");
       }
 
-      // API mengembalikan text/plain (bukan JSON) — baca sesuai content-type
       const contentType = res.headers.get("content-type") || "";
-      let reply: string;
+
       if (contentType.includes("application/json")) {
         const data = await res.json();
-        reply = data.reply || data.content || data.text || "";
+        const reply = data.reply || data.content || data.text || "";
+        addMessage({
+          role: "assistant",
+          content: reply.trim() || "Fio siap membantu kamu!",
+        });
       } else {
-        reply = await res.text();
+        // Streaming text/plain: tampilkan chunk saat datang, simpan sekali di akhir.
+        const assistantId = addMessage({ role: "assistant", content: "" }, false);
+        let full = "";
+
+        if (res.body) {
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            full += decoder.decode(value, { stream: true });
+            updateMessage(assistantId, full, false);
+          }
+          full += decoder.decode();
+        } else {
+          full = await res.text();
+        }
+
+        const finalText = full.trim() || "Fio siap membantu kamu!";
+        updateMessage(assistantId, finalText, true);
       }
-      addMessage({
-        role: "assistant",
-        content: reply.trim() || "Fio siap membantu kamu!",
-      });
+
       triggerHaptic("success");
     } catch (error) {
       console.warn("AI Chat error, using smart local fallback:", error);
@@ -476,6 +513,10 @@ export function AIDrawer() {
 
           {/* Crisp, Solid Side Panel */}
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Asisten AI Fio"
+            data-lenis-prevent
             initial={{ x: "100%" }}
             animate={{
               x: 0,
@@ -585,7 +626,10 @@ export function AIDrawer() {
             />
 
             {/* Message Conversation Stream */}
-            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 relative z-10 bg-background/50">
+            <div
+              data-lenis-prevent
+              className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4 relative z-10 bg-background/50"
+            >
               {isFresh && (
                 /* Welcome Screen + Skill Shortcut Cards */
                 <div className="flex flex-col items-center text-center pt-2 pb-1 space-y-3">

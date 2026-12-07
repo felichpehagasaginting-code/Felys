@@ -19,6 +19,10 @@ import {
   FileText,
   Volume2,
   VolumeX,
+  HelpCircle,
+  Command,
+  Cloud,
+  WifiOff,
 } from "lucide-react";
 import { ModeSwitcher } from "./ModeSwitcher";
 import { Button } from "@/components/ui/Button";
@@ -31,6 +35,7 @@ import { useAuthStore } from "@/stores/use-auth-store";
 import { usePomodoroStore } from "@/stores/use-pomodoro-store";
 import { useThemeStore } from "@/stores/use-theme-store";
 import { useSoundStore } from "@/stores/use-sound-store";
+import { useDataStore } from "@/stores/use-data-store";
 // P10: PDF reader (unpdf, berat) hanya dimuat saat dibuka
 const PDFLectureReaderModal = dynamic(() => import("@/components/academic/PDFLectureReaderModal").then((m) => m.PDFLectureReaderModal), { ssr: false });
 import { triggerHaptic } from "@/lib/haptics";
@@ -38,18 +43,35 @@ import { playPop } from "@/lib/sounds";
 
 interface NavbarProps {
   onOpenQuickAdd?: () => void;
+  onOpenCommandPalette?: () => void;
+  onOpenHelp?: () => void;
 }
 
-export function Navbar({ onOpenQuickAdd }: NavbarProps) {
+export function Navbar({ onOpenQuickAdd, onOpenCommandPalette, onOpenHelp }: NavbarProps) {
   const { activeMode, setActiveMode } = useModeStore();
   const { toggleDrawer } = useAIStore();
   const { user, signOut, cachedDisplayName } = useAuthStore();
+  const { isFirestoreReady } = useDataStore();
   const { toggleWidget, isRunning } = usePomodoroStore();
   const { resolvedTheme, toggleTheme } = useThemeStore();
   const { isSoundEnabled, toggleSound, volume, setVolume } = useSoundStore();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isPDFReaderOpen, setIsPDFReaderOpen] = useState(false);
+  const [isOnline, setIsOnline] = useState(true);
   const settingsMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setIsOnline(navigator.onLine);
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, []);
 
   const toggleSettingsMenu = () => {
     triggerHaptic("light");
@@ -96,7 +118,47 @@ export function Navbar({ onOpenQuickAdd }: NavbarProps) {
         </div>
 
         {/* Right: Clean Minimalist Actions */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0 relative">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 relative">
+          {/* Compact System Status Indicator (Nielsen #1) */}
+          <span
+            title={
+              !isOnline
+                ? "Offline — perubahan disimpan di perangkat"
+                : user
+                  ? isFirestoreReady
+                    ? "Tersinkron dengan cloud"
+                    : "Menghubungkan ke cloud..."
+                  : "Mode Tamu — data tersimpan di perangkat ini"
+            }
+            className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border bg-surface/80 text-[10px] font-semibold text-muted select-none"
+          >
+            {!isOnline ? (
+              <>
+                <WifiOff className="w-3 h-3 text-[#FF7A85]" />
+                <span>Offline</span>
+              </>
+            ) : (
+              <>
+                <Cloud className={`w-3 h-3 ${user && isFirestoreReady ? "text-[#37B98F]" : "text-muted"}`} />
+                <span>{user ? (isFirestoreReady ? "Tersinkron" : "Menyambung") : "Lokal"}</span>
+              </>
+            )}
+          </span>
+
+          {/* Command Palette Trigger (Desktop) */}
+          {onOpenCommandPalette && (
+            <button
+              type="button"
+              onClick={onOpenCommandPalette}
+              className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-border bg-surface/70 text-[11px] font-semibold text-muted hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+              title="Buka Command Palette (Ctrl+K)"
+              aria-label="Buka Command Palette"
+            >
+              <Command className="w-3.5 h-3.5" />
+              <kbd className="font-mono text-[10px]">Ctrl K</kbd>
+            </button>
+          )}
+
           {/* Quick Add Button (Desktop & Tablet) */}
           {onOpenQuickAdd && (
             <Button
@@ -104,9 +166,13 @@ export function Navbar({ onOpenQuickAdd }: NavbarProps) {
               size="sm"
               variant={activeMode === "academic" ? "academic" : "finance"}
               className="hidden sm:inline-flex group"
+              title={activeMode === "academic" ? "Tambah Tugas Baru (Tekan N)" : "Catat Keuangan Baru (Tekan N)"}
             >
               <Plus className="w-4 h-4 transition-transform duration-300 group-hover:rotate-90" />
               <span>{activeMode === "academic" ? "Tugas Baru" : "Catat Uang"}</span>
+              <kbd className="hidden xl:inline-block ml-0.5 px-1.5 py-0.5 rounded bg-white/20 text-[9px] font-mono">
+                N
+              </kbd>
             </Button>
           )}
 
@@ -114,13 +180,26 @@ export function Navbar({ onOpenQuickAdd }: NavbarProps) {
           <button
             onClick={toggleDrawer}
             className="group relative flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-[#EDE5FF] to-[#E0FBF2] dark:from-[#383442] dark:to-[#26232E] border border-[#B69CFF]/40 text-[#7C5CFA] dark:text-[#B69CFF] text-xs font-semibold hover:shadow-soft hover:scale-105 active:scale-95 transition-all select-none"
-            title="Buka Asisten AI Fio"
+            title="Buka Asisten AI Fio (Tekan F)"
           >
             <Sparkles className="w-3.5 h-3.5 text-[#7C5CFA] animate-pulse transition-transform duration-300 group-hover:rotate-12 group-hover:scale-125" />
             <span className="hidden md:inline">Tanya Fio</span>
             <span className="w-2 h-2 rounded-full bg-[#FF7A85] animate-ping absolute -top-0.5 -right-0.5" />
             <span className="w-2 h-2 rounded-full bg-[#FF7A85] absolute -top-0.5 -right-0.5" />
           </button>
+
+          {/* Help & Shortcuts Button */}
+          {onOpenHelp && (
+            <button
+              type="button"
+              onClick={onOpenHelp}
+              className="p-1.5 sm:p-2 rounded-xl text-muted hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5 transition-all active:scale-90"
+              title="Bantuan & Daftar Pintasan (Tekan ?)"
+              aria-label="Bantuan dan pintasan keyboard"
+            >
+              <HelpCircle className="w-4 h-4" />
+            </button>
+          )}
 
           {/* Theme Toggle */}
           <button

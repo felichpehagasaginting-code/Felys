@@ -243,18 +243,22 @@ npm run start
 
 ---
 
-## 📚 Arsip Dokumentasi Proyek
+## 📚 Dokumentasi Proyek
+
+Semua dokumen tinggal di folder [`docs/`](docs/), dengan indeks lengkap di **[docs/README.md](docs/README.md)**.
 
 | Dokumen | Deskripsi Ringkas |
 | :--- | :--- |
-| **[PRD.md](file:///f:/Projects/Felys/PRD.md)** | *Product Requirements Document*, persona pengguna, KPI, dan batasan scope. |
-| **[ARCHITECTURE.md](file:///f:/Projects/Felys/ARCHITECTURE.md)** | Arsitektur teknis, domain service layer, dan diagram alur data Firebase. |
-| **[DATABASE-SCHEMA.md](file:///f:/Projects/Felys/DATABASE-SCHEMA.md)** | Desain subkoleksi Firestore, skema dokumen, dan aturan keamanan (*Security Rules*). |
-| **[AI-LOGIC.md](file:///f:/Projects/Felys/AI-LOGIC.md)** | Logika formula skor urgensi dan aturan trigger insight lintas mode. |
-| **[API-SPEC.md](file:///f:/Projects/Felys/API-SPEC.md)** | Spesifikasi endpoint dan kontrak streaming AI chat. |
-| **[ROADMAP.md](file:///f:/Projects/Felys/ROADMAP.md)** | Roadmap implementasi sprint dan tonggak pencapaian fitur. |
-| **[UI.md](file:///f:/Projects/Felys/UI.md)** & **[UX.md](file:///f:/Projects/Felys/UX.md)** | Sistem desain warna pastel-pop, token antarmuka, dan user experience flow. |
-| **[BRANDING.md](file:///f:/Projects/Felys/BRANDING.md)** | Panduan identitas brand, tone of voice, dan persona AI "Fio". |
+| **[docs/PRD.md](docs/PRD.md)** | *Product Requirements Document*, persona pengguna, KPI, dan batasan scope. |
+| **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** | Arsitektur teknis, domain service layer, dan diagram alur data Firebase. |
+| **[docs/SPEC-V2.md](docs/SPEC-V2.md)** | **Sumber kebenaran** kontrak data & fitur yang benar-benar live di kode. |
+| **[docs/DATABASE-SCHEMA.md](docs/DATABASE-SCHEMA.md)** | Desain subkoleksi Firestore (sebagian sudah digantikan SPEC-V2). |
+| **[docs/AI-LOGIC.md](docs/AI-LOGIC.md)** | Logika formula skor urgensi dan aturan trigger insight lintas mode. |
+| **[docs/API-SPEC.md](docs/API-SPEC.md)** | Spesifikasi endpoint dan kontrak streaming AI chat. |
+| **[docs/ROADMAP.md](docs/ROADMAP.md)** | Roadmap implementasi sprint dan tonggak pencapaian fitur. |
+| **[docs/UI.md](docs/UI.md)** & **[docs/UX.md](docs/UX.md)** | Sistem desain warna pastel-pop, token antarmuka, dan user experience flow. |
+| **[docs/BRANDING.md](docs/BRANDING.md)** | Panduan identitas brand, tone of voice, dan persona AI "Fio". |
+| **[docs/OPERATIONS.md](docs/OPERATIONS.md)** | Env vars, TTL Firestore, deployment, dan checklist keamanan. |
 
 ---
 

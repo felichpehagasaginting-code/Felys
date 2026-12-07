@@ -10,6 +10,7 @@ import { CourseModal } from "@/components/academic/CourseModal";
 import { AcademicNavTabs } from "@/components/academic/AcademicNavTabs";
 import { NLPQuickBar } from "@/components/shared/NLPQuickBar";
 import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Task } from "@/types/academic";
 import { isToday, isThisWeek, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -167,9 +168,10 @@ export default function AcademicTasksPage() {
             <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
+              data-quick-search
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari tugas kuliah..."
+              placeholder="Cari tugas kuliah... (Tekan /)"
               className="w-full bg-surface border border-border rounded-xl pl-9 pr-3.5 py-2 text-xs text-foreground placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-[#7C5CFA]"
             />
           </div>
@@ -229,20 +231,33 @@ export default function AcademicTasksPage() {
           ))}
         </div>
       ) : (
-        <div className="py-16 text-center rounded-3xl bg-surface border border-border p-6 space-y-3">
-          <div className="w-14 h-14 rounded-2xl bg-[#EDE5FF] text-[#7C5CFA] flex items-center justify-center mx-auto">
-            <CheckCircle2 className="w-7 h-7" />
-          </div>
-          <h3 className="text-base font-bold text-foreground">Tidak Ada Tugas Ditemukan</h3>
-          <p className="text-xs text-muted max-w-sm mx-auto">
-            {search
-              ? "Coba gunakan kata kunci pencarian yang lain."
-              : "Semua tugas di filter ini sudah beres atau belum dibuat."}
-          </p>
-          <Button onClick={handleOpenNewTask} variant="academic" size="sm">
-            + Tambah Tugas Baru
-          </Button>
-        </div>
+        <EmptyState
+          icon={<CheckCircle2 className="w-6 h-6 text-[#7C5CFA]" />}
+          title="Tidak Ada Tugas Ditemukan"
+          description={
+            search.trim() || selectedCourseId !== "all" || activeTab !== "all"
+              ? "Tidak ada tugas yang cocok dengan filter atau pencarian saat ini."
+              : "Semua tugas sudah beres atau kamu belum membuat tugas pertama."
+          }
+          primaryAction={{
+            label: "Tambah Tugas Baru",
+            onClick: handleOpenNewTask,
+            variant: "academic",
+            icon: <Plus className="w-3.5 h-3.5" />,
+          }}
+          secondaryAction={
+            search.trim() || selectedCourseId !== "all" || activeTab !== "all"
+              ? {
+                  label: "Reset Filter",
+                  onClick: () => {
+                    setSearch("");
+                    setSelectedCourseId("all");
+                    setActiveTab("all");
+                  },
+                }
+              : undefined
+          }
+        />
       )}
 
       {/* Modals */}

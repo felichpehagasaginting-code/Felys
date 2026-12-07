@@ -28,6 +28,14 @@ function getCurrentUserId(): string | null {
   return auth.currentUser?.uid || useAuthStore.getState().user?.uid || null;
 }
 
+async function getAuthToken(): Promise<string> {
+  try {
+    return (await auth.currentUser?.getIdToken()) || "";
+  } catch {
+    return "";
+  }
+}
+
 function loadLocal<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
   try {
@@ -43,6 +51,24 @@ function saveLocal(key: string, data: any): void {
   try {
     localStorage.setItem(key, JSON.stringify(data));
   } catch {}
+}
+
+export interface SyncErrorState {
+  context: string;
+  message: string;
+  at: number;
+}
+
+/**
+ * Sinkronisasi Firestore yang gagal tidak boleh hilang diam-diam di console.
+ * Semua catch block write memanggil ini supaya UI bisa menampilkan banner
+ * "perubahan belum tersimpan".
+ */
+function failSync(context: string, err: unknown): void {
+  const message = err instanceof Error ? err.message : String(err ?? "Unknown error");
+  console.warn(`[Felys sync] ${context}:`, err);
+  // useDataStore sudah terinisialisasi saat action manapun dipanggil.
+  useDataStore.setState({ syncError: { context, message, at: Date.now() } });
 }
 
 interface DataState {
@@ -63,6 +89,9 @@ interface DataState {
   isLoaded: boolean;
   isFirestoreReady: boolean;
   isFirestoreSyncing: boolean;
+  /** Error sinkronisasi terakhir yang perlu ditampilkan ke user (null = bersih). */
+  syncError: SyncErrorState | null;
+  clearSyncError: () => void;
   /** P3: wizard onboarding selesai (device-level + Firestore). */
   hasOnboarded: boolean;
   completeOnboarding: (name?: string) => Promise<void>;
@@ -162,7 +191,10 @@ export const useDataStore = create<DataState>((set, get) => ({
   isLoaded: false,
   isFirestoreReady: false,
   isFirestoreSyncing: false,
+  syncError: null,
   hasOnboarded: loadLocal<boolean>("felys_onboarded", false),
+
+  clearSyncError: () => set({ syncError: null }),
 
   completeOnboarding: async (name) => {
     set({ hasOnboarded: true });
@@ -190,7 +222,7 @@ export const useDataStore = create<DataState>((set, get) => ({
       try {
         await FirestoreService.saveScratchpadText(userId, text);
       } catch (err) {
-        console.warn("Firestore saveScratchpadText warning:", err);
+        failSync("saveScratchpadText", err);
       }
     }
   },
@@ -296,7 +328,11 @@ export const useDataStore = create<DataState>((set, get) => ({
     FirestoreService.syncLocalDataToFirestore(userId, {
       accounts: localAccounts,
       courses: localCourses,
+      tasks: loadLocal<Task[]>("felys_tasks", []),
       transactions: localTransactions,
+      savingsGoals: loadLocal<SavingsGoal[]>("felys_savings", []),
+      recurringBills: loadLocal<RecurringBill[]>("felys_bills", []),
+      debts: loadLocal<FriendDebt[]>("felys_debts", []),
       ddayEvent: localDDay,
       emergencyFund: localEmergency,
     });
@@ -458,7 +494,7 @@ export const useDataStore = create<DataState>((set, get) => ({
       try {
         await FirestoreService.addCourse(userId, courseData, courseId);
       } catch (err: any) {
-        console.warn("Firestore addCourse sync warning:", err?.message || err);
+        failSync("addCourse", err);
       }
     }
   },
@@ -499,7 +535,7 @@ export const useDataStore = create<DataState>((set, get) => ({
           }
         }
       } catch (err: any) {
-        console.warn("Firestore updateCourse sync warning:", err?.message || err);
+        failSync("updateCourse", err);
       }
     }
   },
@@ -570,7 +606,7 @@ export const useDataStore = create<DataState>((set, get) => ({
         await FirestoreService.addTask(userId, newTask, taskId);
         GoogleCalendarClient.syncSingleTaskInBackground(userId, "push", newTask).catch(() => {});
       } catch (err: any) {
-        console.warn("Firestore addTask sync warning:", err?.message || err);
+        failSync("addTask", err);
       }
     }
   },
@@ -610,7 +646,7 @@ export const useDataStore = create<DataState>((set, get) => ({
           GoogleCalendarClient.syncSingleTaskInBackground(userId, "push", updatedTaskObj).catch(() => {});
         }
       } catch (err: any) {
-        console.warn("Firestore updateTask sync warning:", err?.message || err);
+        failSync("updateTask", err);
       }
     }
   },
@@ -630,7 +666,7 @@ export const useDataStore = create<DataState>((set, get) => ({
           GoogleCalendarClient.syncSingleTaskInBackground(userId, "delete", taskToDelete).catch(() => {});
         }
       } catch (err: any) {
-        console.warn("Firestore deleteTask sync warning:", err?.message || err);
+        failSync("deleteTask", err);
       }
     }
   },
@@ -747,7 +783,7 @@ export const useDataStore = create<DataState>((set, get) => ({
       try {
         await FirestoreService.addAccount(userId, newAccount, accId);
       } catch (err) {
-        console.warn("Firestore addAccount warning:", err);
+        failSync("addAccount", err);
       }
     }
   },
@@ -764,7 +800,7 @@ export const useDataStore = create<DataState>((set, get) => ({
       try {
         await FirestoreService.updateAccount(userId, id, updates);
       } catch (err) {
-        console.warn("Firestore updateAccount warning:", err);
+        failSync("updateAccount", err);
       }
     }
   },
@@ -781,7 +817,7 @@ export const useDataStore = create<DataState>((set, get) => ({
       try {
         await FirestoreService.adjustAccountBalance(userId, id, newBalance);
       } catch (err) {
-        console.warn("Firestore adjustAccountBalance warning:", err);
+        failSync("adjustAccountBalance", err);
       }
     }
   },
@@ -809,7 +845,7 @@ export const useDataStore = create<DataState>((set, get) => ({
         await FirestoreService.adjustAccountBalance(userId, fromId, newFromBal);
         await FirestoreService.adjustAccountBalance(userId, toId, newToBal);
       } catch (err) {
-        console.warn("Firestore transferBetweenAccounts warning:", err);
+        failSync("transferBetweenAccounts", err);
       }
     }
   },
@@ -824,7 +860,7 @@ export const useDataStore = create<DataState>((set, get) => ({
       try {
         await FirestoreService.deleteAccount(userId, id);
       } catch (err) {
-        console.warn("Firestore deleteAccount warning:", err);
+        failSync("deleteAccount", err);
       }
     }
   },
@@ -851,21 +887,21 @@ export const useDataStore = create<DataState>((set, get) => ({
       try {
         await FirestoreService.addCategory(userId, categoryData, catId);
       } catch (err: any) {
-        console.warn("Firestore addCategory sync warning:", err?.message || err);
+        failSync("addCategory", err);
       }
     }
   },
 
   addTransaction: async (trxData) => {
     const userId = getCurrentUserId();
-    const trxId = `trx_${Date.now()}`;
+    const optimisticId = `trx_${Date.now()}`;
     const newTrx: Transaction = {
       ...trxData,
-      id: trxId,
+      id: optimisticId,
       createdAt: new Date().toISOString(),
     };
 
-    // Auto-update account balance if accountId is attached
+    // Optimistic local update (cache). Server tetap sumber kebenaran.
     if (trxData.accountId) {
       const targetAcc = get().accounts.find((a) => a.id === trxData.accountId);
       if (targetAcc) {
@@ -874,10 +910,6 @@ export const useDataStore = create<DataState>((set, get) => ({
         const nextAccounts = get().accounts.map((a) => (a.id === trxData.accountId ? { ...a, currentBalance: newBal } : a));
         set({ accounts: nextAccounts });
         saveLocal("felys_accounts", nextAccounts);
-
-        if (userId) {
-          FirestoreService.adjustAccountBalance(userId, trxData.accountId, newBal);
-        }
       }
     }
 
@@ -887,49 +919,86 @@ export const useDataStore = create<DataState>((set, get) => ({
 
     get().refreshInsights();
 
-    if (userId) {
-      try {
-        await FirestoreService.addTransaction(userId, newTrx, trxId);
-      } catch (err: any) {
-        console.warn("Firestore addTransaction sync warning:", err?.message || err);
+    if (!userId) return;
+
+    // WAJIB lewat API atomik: transaksi + budget + saldo akun + ledger_entries
+    // harus berubah bersama. Menulis langsung ke koleksi transactions membuat
+    // saldo & ledger tidak sinkron.
+    try {
+      const token = await getAuthToken();
+      const res = await fetch("/api/finance/transactions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(trxData),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        throw new Error(json?.error?.message || "Gagal menyimpan transaksi ke server.");
       }
+
+      const saved = json.data as Transaction;
+      const reconciled = get().transactions.map((t) =>
+        t.id === optimisticId ? { ...newTrx, ...saved, id: saved.id } : t
+      );
+      set({ transactions: reconciled });
+      saveLocal("felys_transactions", reconciled);
+    } catch (err) {
+      // Data tetap tampil lokal (offline-first), tapi user diberi tahu bahwa
+      // perubahan belum tersimpan ke cloud.
+      failSync("addTransaction", err);
     }
   },
 
   deleteTransaction: async (id) => {
     const userId = getCurrentUserId();
-    const targetTrx = get().transactions.find((t) => t.id === id);
+    const previousTransactions = get().transactions;
+    const previousAccounts = get().accounts;
+    const targetTrx = previousTransactions.find((t) => t.id === id);
 
-    // Auto-revert account balance if accountId is attached
+    // Optimistic local revert account balance
     if (targetTrx && targetTrx.accountId) {
-      const targetAcc = get().accounts.find((a) => a.id === targetTrx.accountId);
+      const targetAcc = previousAccounts.find((a) => a.id === targetTrx.accountId);
       if (targetAcc) {
         // Reverse: if it was expense, add money back; if it was income, deduct money
         const delta = targetTrx.type === "income" ? -targetTrx.amount : targetTrx.amount;
         const newBal = Math.max(0, targetAcc.currentBalance + delta);
-        const nextAccounts = get().accounts.map((a) =>
+        const nextAccounts = previousAccounts.map((a) =>
           a.id === targetTrx.accountId ? { ...a, currentBalance: newBal, updatedAt: new Date().toISOString() } : a
         );
         set({ accounts: nextAccounts });
         saveLocal("felys_accounts", nextAccounts);
-
-        if (userId) {
-          FirestoreService.adjustAccountBalance(userId, targetTrx.accountId, newBal);
-        }
       }
     }
 
-    const nextTransactions = get().transactions.filter((t) => t.id !== id);
+    const nextTransactions = previousTransactions.filter((t) => t.id !== id);
     set({ transactions: nextTransactions });
     saveLocal("felys_transactions", nextTransactions);
     get().refreshInsights();
 
-    if (userId) {
-      try {
-        await FirestoreService.deleteTransaction(userId, id);
-      } catch (err: any) {
-        console.warn("Firestore deleteTransaction sync warning:", err?.message || err);
+    if (!userId) return;
+
+    // API atomik membalik budget, saldo akun, dan menulis ledger reversal.
+    try {
+      const token = await getAuthToken();
+      const res = await fetch(`/api/finance/transactions/${id}`, {
+        method: "DELETE",
+        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        throw new Error(json?.error?.message || "Gagal menghapus transaksi di server.");
       }
+    } catch (err) {
+      // Kembalikan state lokal supaya tidak berbeda dari server.
+      set({ transactions: previousTransactions, accounts: previousAccounts });
+      saveLocal("felys_transactions", previousTransactions);
+      saveLocal("felys_accounts", previousAccounts);
+      get().refreshInsights();
+      failSync("deleteTransaction", err);
+      throw err instanceof Error ? err : new Error("Gagal menghapus transaksi.");
     }
   },
 
@@ -956,8 +1025,9 @@ export const useDataStore = create<DataState>((set, get) => ({
       token = (await auth.currentUser?.getIdToken()) || "";
     } catch {}
 
+    let res: Response;
     try {
-      const res = await fetch(`/api/finance/transactions/${id}`, {
+      res = await fetch(`/api/finance/transactions/${id}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -965,26 +1035,22 @@ export const useDataStore = create<DataState>((set, get) => ({
         },
         body: JSON.stringify(updates),
       });
-      const json = await res.json().catch(() => null);
-      if (res.ok && json?.success) {
-        const merged: Transaction = { ...prev, ...(json.data as Partial<Transaction>), id };
-        const nextTransactions = get().transactions.map((t) => (t.id === id ? merged : t));
-        set({ transactions: nextTransactions });
-        saveLocal("felys_transactions", nextTransactions);
-        get().refreshInsights();
-        return;
-      }
     } catch {
-      // Fallback to direct Firestore write
+      throw new Error(
+        "Tidak dapat menghubungi server. Perubahan tidak disimpan agar saldo dan budget tetap konsisten."
+      );
     }
 
-    // Direct Firestore update fallback
-    try {
-      await FirestoreService.updateTransaction(userId, id, updates);
-    } catch (err: any) {
-      console.warn("Firestore updateTransaction fallback warning:", err?.message || err);
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.success) {
+      const message =
+        json?.error?.message ||
+        "Gagal memperbarui transaksi. Perubahan tidak disimpan agar saldo dan budget tetap konsisten.";
+      throw new Error(message);
     }
-    const merged: Transaction = { ...prev, ...updates, id };
+
+    // Server adalah sumber kebenaran: merge respons atomik (saldo & budget sudah dikoreksi).
+    const merged: Transaction = { ...prev, ...(json.data as Partial<Transaction>), id };
     const nextTransactions = get().transactions.map((t) => (t.id === id ? merged : t));
     set({ transactions: nextTransactions });
     saveLocal("felys_transactions", nextTransactions);
@@ -1004,7 +1070,7 @@ export const useDataStore = create<DataState>((set, get) => ({
       try {
         await FirestoreService.setBudgetLimit(userId, categoryId, monthlyLimit);
       } catch (err: any) {
-        console.warn("Firestore setBudgetLimit sync warning:", err?.message || err);
+        failSync("setBudgetLimit", err);
       }
     }
   },
@@ -1020,7 +1086,7 @@ export const useDataStore = create<DataState>((set, get) => ({
       try {
         await FirestoreService.deleteBudgetLimit(userId, categoryId);
       } catch (err: any) {
-        console.warn("Firestore deleteBudgetLimit sync warning:", err?.message || err);
+        failSync("deleteBudgetLimit", err);
       }
     }
   },
@@ -1042,7 +1108,7 @@ export const useDataStore = create<DataState>((set, get) => ({
       try {
         await FirestoreService.addRecurringBill(userId, newBill, billId);
       } catch (err) {
-        console.warn("Firestore addRecurringBill warning:", err);
+        failSync("addRecurringBill", err);
       }
     }
   },
@@ -1057,7 +1123,7 @@ export const useDataStore = create<DataState>((set, get) => ({
       try {
         await FirestoreService.deleteRecurringBill(userId, id);
       } catch (err) {
-        console.warn("Firestore deleteRecurringBill warning:", err);
+        failSync("deleteRecurringBill", err);
       }
     }
   },
@@ -1066,14 +1132,33 @@ export const useDataStore = create<DataState>((set, get) => ({
     const bill = get().recurringBills.find((b) => b.id === id);
     if (!bill) return;
 
+    const paidAt = new Date().toISOString();
+
+    // 1. Catat transaksi lebih dulu. Kalau gagal, jangan tandai lunas.
     await get().addTransaction({
       type: "expense",
       amount: bill.amount,
       categoryId: bill.categoryId,
       categoryName: bill.categoryName,
       note: `Bayar Tagihan: ${bill.name}`,
-      date: new Date().toISOString(),
+      date: paidAt,
     });
+
+    // 2. Tandai tagihan sudah dibayar bulan ini (idempoten di UI).
+    const nextBills = get().recurringBills.map((b) =>
+      b.id === id ? { ...b, lastPaidDate: paidAt } : b
+    );
+    set({ recurringBills: nextBills });
+    saveLocal("felys_bills", nextBills);
+
+    const userId = getCurrentUserId();
+    if (userId) {
+      try {
+        await FirestoreService.updateRecurringBill(userId, id, { lastPaidDate: paidAt });
+      } catch (err) {
+        failSync("payRecurringBill", err);
+      }
+    }
   },
 
   addDebt: async (debtData) => {
@@ -1094,7 +1179,7 @@ export const useDataStore = create<DataState>((set, get) => ({
       try {
         await FirestoreService.addDebt(userId, newDebt, debtId);
       } catch (err) {
-        console.warn("Firestore addDebt warning:", err);
+        failSync("addDebt", err);
       }
     }
   },
@@ -1125,7 +1210,7 @@ export const useDataStore = create<DataState>((set, get) => ({
       try {
         await FirestoreService.updateDebt(userId, id, { isSettled: true, settledDate: new Date().toISOString() });
       } catch (err) {
-        console.warn("Firestore settleDebt warning:", err);
+        failSync("settleDebt", err);
       }
     }
   },
@@ -1140,7 +1225,7 @@ export const useDataStore = create<DataState>((set, get) => ({
       try {
         await FirestoreService.deleteDebt(userId, id);
       } catch (err) {
-        console.warn("Firestore deleteDebt warning:", err);
+        failSync("deleteDebt", err);
       }
     }
   },
@@ -1164,7 +1249,7 @@ export const useDataStore = create<DataState>((set, get) => ({
       try {
         await FirestoreService.addSavingsGoal(userId, newGoal, goalId);
       } catch (err) {
-        console.warn("Firestore addSavingsGoal warning:", err);
+        failSync("addSavingsGoal", err);
       }
     }
   },
@@ -1204,7 +1289,7 @@ export const useDataStore = create<DataState>((set, get) => ({
       try {
         await FirestoreService.updateSavingsGoal(userId, id, { currentAmount: newAmount, isCompleted });
       } catch (err) {
-        console.warn("Firestore depositToSavingsGoal warning:", err);
+        failSync("depositToSavingsGoal", err);
       }
     }
   },
@@ -1219,7 +1304,7 @@ export const useDataStore = create<DataState>((set, get) => ({
       try {
         await FirestoreService.deleteSavingsGoal(userId, id);
       } catch (err) {
-        console.warn("Firestore deleteSavingsGoal warning:", err);
+        failSync("deleteSavingsGoal", err);
       }
     }
   },
@@ -1243,7 +1328,7 @@ export const useDataStore = create<DataState>((set, get) => ({
       try {
         await FirestoreService.updateEmergencyFund(userId, newFund);
       } catch (err) {
-        console.warn("Firestore depositEmergencyFund warning:", err);
+        failSync("depositEmergencyFund", err);
       }
     }
   },
@@ -1267,7 +1352,7 @@ export const useDataStore = create<DataState>((set, get) => ({
       try {
         await FirestoreService.updateEmergencyFund(userId, newFund);
       } catch (err) {
-        console.warn("Firestore withdrawEmergencyFund warning:", err);
+        failSync("withdrawEmergencyFund", err);
       }
     }
   },

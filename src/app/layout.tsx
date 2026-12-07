@@ -17,9 +17,8 @@ const jakarta = Plus_Jakarta_Sans({
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  minimumScale: 1,
-  userScalable: false,
+  maximumScale: 5,
+  userScalable: true,
   viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#F8F6F2" },
@@ -88,7 +87,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className={`${jakarta.className} font-sans antialiased min-h-screen min-h-dvh flex flex-col bg-background text-foreground transition-colors duration-300 select-none`}>
+      <body className={`${jakarta.className} font-sans antialiased min-h-screen min-h-dvh flex flex-col bg-background text-foreground transition-colors duration-300`}>
         <ThemeModeProvider>
           <AntiZoomProvider />
           <SmoothScrollProvider>

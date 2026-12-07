@@ -5,6 +5,7 @@ import { Plus, PieChart, Sparkles, AlertCircle, TrendingDown } from "lucide-reac
 import { useDataStore } from "@/stores/use-data-store";
 import { BudgetProgressBar } from "@/components/finance/BudgetProgressBar";
 import { BudgetModal } from "@/components/finance/BudgetModal";
+import { FinanceNavTabs } from "@/components/finance/FinanceNavTabs";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
 import { Budget } from "@/types/finance";
@@ -43,6 +44,8 @@ export default function FinanceBudgetPage() {
 
   return (
     <div className="space-y-6">
+      <FinanceNavTabs />
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

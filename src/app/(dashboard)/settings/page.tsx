@@ -26,6 +26,7 @@ import {
   Check,
   MessageSquare,
   Unlink,
+  Download,
 } from "lucide-react";
 import { useModeStore } from "@/stores/use-mode-store";
 import { useThemeStore } from "@/stores/use-theme-store";
@@ -58,6 +59,7 @@ export default function SettingsPage() {
   const [botLoading, setBotLoading] = useState(false);
   const [pairingData, setPairingData] = useState<{ code: string; expiresInSeconds: number; botUsername: string; deepLink: string } | null>(null);
   const [codeCopied, setCodeCopied] = useState(false);
+  const [exportLoading, setExportLoading] = useState(false);
 
   // Load push status, calendar status, and bot status on mount
   useEffect(() => {
@@ -143,6 +145,42 @@ export default function SettingsPage() {
       toast.error(e.message || "Gagal memutuskan koneksi.");
     } finally {
       setBotLoading(false);
+    }
+  };
+
+  // Handle Data Export (JSON backup)
+  const handleExportData = async () => {
+    if (!user) {
+      toast.info("Masuk akun terlebih dahulu untuk mengunduh backup data.");
+      return;
+    }
+    triggerHaptic("medium");
+    setExportLoading(true);
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch("/api/user/export", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (!res.ok) {
+        const json = await res.json().catch(() => null);
+        throw new Error(json?.error?.message || "Gagal menyiapkan backup data.");
+      }
+
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `felys-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      toast.success("Backup data berhasil diunduh.");
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "Gagal mengunduh backup data.");
+    } finally {
+      setExportLoading(false);
     }
   };
 
@@ -706,6 +744,32 @@ export default function SettingsPage() {
               </span>
             </button>
           </div>
+        </div>
+
+        {/* Data Ownership & Backup */}
+        <div className="p-6 rounded-3xl bg-surface border border-border shadow-soft space-y-3">
+          <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+            <Download className="w-4 h-4 text-accent" />
+            <span>Data & Backup</span>
+          </h3>
+          <p className="text-xs text-muted leading-relaxed">
+            Unduh seluruh tugas, transaksi, budget, tabungan, dan catatan kamu
+            sebagai file JSON. Data milik kamu, tanpa lock-in.
+          </p>
+          <Button
+            onClick={handleExportData}
+            disabled={exportLoading || !user}
+            variant="secondary"
+            className="w-full sm:w-auto"
+          >
+            <Download className={`w-4 h-4 ${exportLoading ? "animate-pulse" : ""}`} />
+            <span>{exportLoading ? "Menyiapkan backup..." : "Unduh Backup Data (JSON)"}</span>
+          </Button>
+          {!user && (
+            <p className="text-[11px] text-muted">
+              Masuk akun dulu untuk mengunduh data yang tersimpan di cloud.
+            </p>
+          )}
         </div>
 
         {/* AI Persona Info */}

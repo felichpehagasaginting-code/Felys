@@ -19,7 +19,8 @@ interface AIState {
   clearPendingPrompt: () => void;
   closeDrawer: () => void;
   toggleDrawer: () => void;
-  addMessage: (message: Omit<AIChatMessage, "id" | "createdAt">) => void;
+  addMessage: (message: Omit<AIChatMessage, "id" | "createdAt">, persist?: boolean) => string;
+  updateMessage: (id: string, content: string, persist?: boolean) => void;
   setLoading: (loading: boolean) => void;
   clearMessages: () => Promise<void>;
   initFirestoreSync: (userId: string) => () => void;
@@ -49,7 +50,7 @@ export const useAIStore = create<AIState>((set, get) => ({
   closeDrawer: () => set({ isDrawerOpen: false }),
   toggleDrawer: () => set((state) => ({ isDrawerOpen: !state.isDrawerOpen })),
 
-  addMessage: (msg) => {
+  addMessage: (msg, persist) => {
     const newMessage: AIChatMessage = {
       ...msg,
       id: `msg_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
@@ -61,10 +62,30 @@ export const useAIStore = create<AIState>((set, get) => ({
     }));
 
     const userId = getCurrentUserId();
-    if (userId) {
+    if (userId && persist !== false) {
       FirestoreService.saveAiMessage(userId, newMessage).catch((err) =>
         console.warn("Firestore saveAiMessage warning:", err)
       );
+    }
+
+    return newMessage.id;
+  },
+
+  updateMessage: (id, content, persist) => {
+    set((state) => ({
+      messages: state.messages.map((m) => (m.id === id ? { ...m, content } : m)),
+    }));
+
+    if (persist === false) return;
+
+    const userId = getCurrentUserId();
+    if (userId) {
+      const message = get().messages.find((m) => m.id === id);
+      if (message) {
+        FirestoreService.saveAiMessage(userId, message).catch((err) =>
+          console.warn("Firestore updateAiMessage warning:", err)
+        );
+      }
     }
   },
 

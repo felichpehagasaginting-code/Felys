@@ -1,5 +1,5 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { generateText } from "ai";
+import { streamText } from "ai";
 import { getVerifiedUid } from "@/lib/firebase/auth-helpers";
 import { checkAiQuota, truncateDocText } from "@/server/services/ai-usage.service";
 import { RateLimiterService } from "@/server/services/rate-limiter.service";
@@ -100,35 +100,63 @@ ${pdfContext}
 
     const google = createGoogleGenerativeAI({ apiKey });
 
-    // Multi-model resilience fallback: 2.5-flash -> 2.0-flash -> 1.5-flash
-    let responseText = "";
+    // Multi-model resilience fallback: 2.5-flash -> 2.0-flash -> 1.5-flash.
+    // Streaming: chunk langsung dikirim ke client; kalau model gagal SEBELUM
+    // ada chunk yang keluar, model berikutnya dicoba.
     const modelsToTry = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
+    const encoder = new TextEncoder();
 
-    for (const modelName of modelsToTry) {
-      try {
-        const result = await generateText({
-          model: google(modelName),
-          system: systemPrompt,
-          messages,
-        });
+    const stream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        let emitted = false;
 
-        if (result.text) {
-          responseText = result.text;
-          break;
+        const emit = (text: string) => {
+          if (!text) return;
+          emitted = true;
+          controller.enqueue(encoder.encode(text));
+        };
+
+        for (const modelName of modelsToTry) {
+          try {
+            const result = streamText({
+              model: google(modelName),
+              system: systemPrompt,
+              messages,
+            });
+
+            for await (const chunk of result.textStream) {
+              emit(chunk);
+            }
+
+            if (emitted) {
+              controller.close();
+              return;
+            }
+          } catch (err: any) {
+            console.warn(`Model ${modelName} failed, trying fallback. Error:`, err?.message || err);
+            if (emitted) {
+              // Sebagian jawaban sudah terkirim; jangan campur dengan model lain.
+              controller.close();
+              return;
+            }
+          }
         }
-      } catch (err: any) {
-        console.warn(`Model ${modelName} failed, trying fallback. Error:`, err.message || err);
-      }
-    }
 
-    if (!responseText) {
-      throw new Error("All Gemini models failed to generate response.");
-    }
+        if (!emitted) {
+          emit(
+            "Hai! Fio sedang tidak bisa menghubungi mesin AI. Berdasarkan datamu, prioritaskan tugas dengan urgensi tertinggi dan jaga sisa budget kamu ya!"
+          );
+        }
+        controller.close();
+      },
+    });
 
-    return new Response(responseText, {
+    return new Response(stream, {
       status: 200,
       headers: {
         "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store, no-transform",
+        "X-Accel-Buffering": "no",
         "X-RateLimit-Remaining": String(remaining),
       },
     });

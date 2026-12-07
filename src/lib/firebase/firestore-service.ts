@@ -215,6 +215,14 @@ export class FirestoreService {
         }
       }
 
+      // 3. Sync tasks if remote is empty
+      if (localData.tasks && localData.tasks.length > 0 && (await isRemoteEmpty("tasks"))) {
+        for (const t of localData.tasks) {
+          const ref = doc(db, "users", userId, "tasks", t.id);
+          await setDoc(ref, cleanFirestoreData(t), { merge: true });
+        }
+      }
+
       // 4. Sync transactions
       if (localData.transactions && localData.transactions.length > 0 && (await isRemoteEmpty("transactions"))) {
         for (const trx of localData.transactions) {
@@ -223,7 +231,31 @@ export class FirestoreService {
         }
       }
 
-      // 5. Sync profile (dday, emergency fund)
+      // 5. Sync savings goals
+      if (localData.savingsGoals && localData.savingsGoals.length > 0 && (await isRemoteEmpty("savings_goals"))) {
+        for (const g of localData.savingsGoals) {
+          const ref = doc(db, "users", userId, "savings_goals", g.id);
+          await setDoc(ref, cleanFirestoreData(g), { merge: true });
+        }
+      }
+
+      // 6. Sync recurring bills
+      if (localData.recurringBills && localData.recurringBills.length > 0 && (await isRemoteEmpty("recurring_bills"))) {
+        for (const b of localData.recurringBills) {
+          const ref = doc(db, "users", userId, "recurring_bills", b.id);
+          await setDoc(ref, cleanFirestoreData(b), { merge: true });
+        }
+      }
+
+      // 7. Sync debts / split bill
+      if (localData.debts && localData.debts.length > 0 && (await isRemoteEmpty("debts"))) {
+        for (const d of localData.debts) {
+          const ref = doc(db, "users", userId, "debts", d.id);
+          await setDoc(ref, cleanFirestoreData(d), { merge: true });
+        }
+      }
+
+      // 8. Sync profile (dday, emergency fund)
       const hasValidDDay = Boolean(localData.ddayEvent?.targetDate && localData.ddayEvent.targetDate.trim().length > 0);
       const hasEmergencyFund = typeof localData.emergencyFund === "number";
 
@@ -568,6 +600,19 @@ export class FirestoreService {
     return docId;
   }
 
+  public static async updateRecurringBill(
+    userId: string,
+    billId: string,
+    updates: Partial<RecurringBill>
+  ): Promise<void> {
+    const ref = doc(db, "users", userId, "recurring_bills", billId);
+    const payload = cleanFirestoreData({
+      ...updates,
+      updatedAt: new Date().toISOString(),
+    });
+    await setDoc(ref, payload, { merge: true });
+  }
+
   public static async deleteRecurringBill(userId: string, billId: string): Promise<void> {
     const ref = doc(db, "users", userId, "recurring_bills", billId);
     await deleteDoc(ref);
@@ -778,9 +823,38 @@ export class FirestoreService {
   }
 
   // --- GUEST DATA TO FIRESTORE MIGRATION ---
+  private static async createGuestDocIfMissing(
+    userId: string,
+    subcollection: string,
+    id: string,
+    data: Record<string, any>
+  ): Promise<boolean> {
+    const ref = doc(db, "users", userId, subcollection, id);
+    const existing = await getDoc(ref);
+    if (existing.exists()) return false;
+
+    await setDoc(
+      ref,
+      cleanFirestoreData({
+        ...data,
+        id: undefined,
+        createdAt: data.createdAt || new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      })
+    );
+    return true;
+  }
+
   public static async migrateLocalGuestData(userId: string): Promise<void> {
     if (typeof window === "undefined") return;
+
+    const flagKey = `felys_guest_migrated_${userId}`;
+
     try {
+      // Idempoten: migrasi hanya boleh jalan sekali per akun. Tanpa flag ini,
+      // setiap login ulang akan menyalin data guest yang sama dan membuat duplikat.
+      if (localStorage.getItem(flagKey) === "1") return;
+
       const getLocal = <T>(key: string): T | null => {
         try {
           const raw = localStorage.getItem(key);
@@ -790,34 +864,53 @@ export class FirestoreService {
         }
       };
 
-      const guestTasks = getLocal<Task[]>("felys_tasks");
-      const guestCourses = getLocal<Course[]>("felys_courses");
-      const guestAccounts = getLocal<FinancialAccount[]>("felys_accounts");
-      const guestTransactions = getLocal<Transaction[]>("felys_transactions");
+      const guestTasks = getLocal<Task[]>("felys_tasks") || [];
+      const guestCourses = getLocal<Course[]>("felys_courses") || [];
+      const guestAccounts = getLocal<FinancialAccount[]>("felys_accounts") || [];
+      const guestTransactions = getLocal<Transaction[]>("felys_transactions") || [];
+      const guestCategories = getLocal<any[]>("felys_categories") || [];
+      const guestSavings = getLocal<any[]>("felys_savings") || [];
+      const guestBills = getLocal<any[]>("felys_bills") || [];
+      const guestDebts = getLocal<any[]>("felys_debts") || [];
       const guestScratchpad = localStorage.getItem("felys_scratchpad_content");
 
-      if (guestCourses && guestCourses.length > 0) {
-        for (const c of guestCourses) {
-          await this.addCourse(userId, c, c.id);
+      let failures = 0;
+
+      const migrateList = async (subcollection: string, items: any[]) => {
+        for (const item of items) {
+          if (!item?.id) continue;
+          try {
+            await this.createGuestDocIfMissing(userId, subcollection, item.id, item);
+          } catch (err) {
+            failures++;
+            console.warn(`Guest migration failed for ${subcollection}/${item.id}:`, err);
+          }
         }
-      }
-      if (guestTasks && guestTasks.length > 0) {
-        for (const t of guestTasks) {
-          await this.addTask(userId, t, t.id);
-        }
-      }
-      if (guestAccounts && guestAccounts.length > 0) {
-        for (const a of guestAccounts) {
-          await this.addAccount(userId, a, a.id);
-        }
-      }
-      if (guestTransactions && guestTransactions.length > 0) {
-        for (const tr of guestTransactions) {
-          await this.addTransaction(userId, tr, tr.id);
-        }
-      }
+      };
+
+      await migrateList("courses", guestCourses);
+      await migrateList("tasks", guestTasks);
+      await migrateList("accounts", guestAccounts);
+      await migrateList("transactions", guestTransactions);
+      await migrateList("categories", guestCategories);
+      await migrateList("savings_goals", guestSavings);
+      await migrateList("recurring_bills", guestBills);
+      await migrateList("debts", guestDebts);
+
       if (guestScratchpad) {
-        await this.saveScratchpadText(userId, guestScratchpad);
+        try {
+          await this.saveScratchpadText(userId, guestScratchpad);
+        } catch (err) {
+          failures++;
+          console.warn("Guest migration failed for scratchpad:", err);
+        }
+      }
+
+      // Kalau ada yang gagal, jangan hapus data lokal & jangan set flag supaya
+      // percobaan berikutnya bisa melanjutkan tanpa menduplikasi dokumen.
+      if (failures > 0) {
+        console.warn(`Guest migration incomplete (${failures} failures). Local data dipertahankan.`);
+        return;
       }
 
       const guestKeys = [
@@ -833,6 +926,7 @@ export class FirestoreService {
         "felys_debts",
       ];
       guestKeys.forEach((k) => localStorage.removeItem(k));
+      localStorage.setItem(flagKey, "1");
     } catch (err) {
       console.warn("Guest data migration warning:", err);
     }

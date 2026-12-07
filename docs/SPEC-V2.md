@@ -1,7 +1,7 @@
 # SPEC-V2.md — Felys Realita Implementasi (Sinkronisasi Dokumen)
 
 Dokumen lama (`PRD/FEATURES/ARCHITECTURE/ROADMAP`) bicara MVP. Realita `src/` sudah jauh lebih maju.
-File ini jadi acuan tunggal yang sinkron dengan kode per 4 Sep 2026.
+File ini jadi acuan tunggal yang sinkron dengan kode per Des 2026.
 
 ## 1. Fitur yang SUDAH live di kode (di luar dokumen MVP)
 - Akademik: Pomodoro, Weekly Timetable, D-Day Countdown, Share Task, Live Class Status, PDF Lecture Reader (unpdf), subtasks + progress.
@@ -31,8 +31,20 @@ P7 vitest 11 tests + CI | P8 Fio skills | P9 cron reminders + vercel.json + PWA-
 P10 dynamic import berat + Firestore source-of-truth (push lokal hanya bila remote kosong).
 
 ## 5. Yang masih harus dilakukan manual (di luar kode)
-1. Rotasi Firebase web API key yang sempat ter-hardcode di `client.ts` (versi lama).
-2. Isi env: `CRON_SECRET`, `GEMINI_API_KEY`, `FIREBASE_*`, deploy `firestore.rules` + `firestore.indexes.json`.
-3. Jalankan `npx tsx scripts/migrate-budgets.ts` sekali untuk budget lama.
-4. Aktifkan Vercel Cron (vercel.json sudah siap) + FCM server key untuk push nyata.
-5. Keputusan store: PWA-first (disarankan) atau lanjutkan Capacitor export (`output: export`).
+1. Rotasi Firebase web API key lama yang sempat ter-hardcode (sudah dihapus dari `client.ts`; key lama tetap harus dirotasi di Google Cloud Console).
+2. Isi env: `CRON_SECRET`, `GEMINI_API_KEY`, `FIREBASE_*`, `VAPID_*`, `TELEGRAM_*`. Lihat [OPERATIONS.md](OPERATIONS.md).
+3. Deploy `firestore.rules` + `firestore.indexes.json`, lalu aktifkan TTL policy (lihat OPERATIONS.md).
+4. Jalankan `npx tsx scripts/migrate-budgets.ts` sekali untuk budget lama.
+5. Aktifkan Vercel Cron (`vercel.json` sudah siap).
+6. Keputusan store: PWA-first (disarankan) atau lanjutkan Capacitor export (`output: export`).
+
+## 6. Hardening Desember 2026
+- **Serverless-safe state**: rate limiter + pairing Telegram sekarang Firestore-backed (`system_rate_limits`, `telegram_pairing_codes`, `telegram_links`); memory hanya fallback dev/test.
+- **Satu jalur tulis uang**: `createTransactionAtomic()` dipakai API, webhook Telegram, dan store client. Store tidak lagi menulis `transactions`/`adjustAccountBalance` langsung.
+- **Tanpa secret hardcoded**: Firebase config & VAPID hanya dari env; build gagal jelas kalau env kurang.
+- **AI streaming** nyata (`streamText`, `text/plain` chunked) dengan fallback model.
+- **Observability & UX**: `error.tsx`, `global-error.tsx`, `not-found.tsx`, banner `syncError`, endpoint `/api/system/client-error`.
+- **Data ownership**: `GET /api/user/export` + tombol backup JSON di Pengaturan.
+- **Guest migration idempoten**: flag per-UID + `createIfMissing`, tidak ada duplikasi saat login berulang.
+- **Proyeksi finansial jujur**: rate <= 0 ditolak (`RangeError`), tidak lagi di-clamp ke Rp1.000/hari.
+- **Recurring bill**: `lastPaidDate` diperbarui setelah pembayaran (tidak bisa dibayar dobel tanpa sadar).

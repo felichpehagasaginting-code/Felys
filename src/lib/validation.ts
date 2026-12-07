@@ -11,6 +11,8 @@ export const transactionSchema = z.object({
   accountName: z.string().max(100).optional(),
   note: z.string().max(500).nullable().optional(),
   date: z.string().datetime({ offset: true }).or(z.string().min(1)),
+  provider: z.string().max(100).optional(),
+  source: z.string().max(50).optional(),
 });
 
 export const adjustBalanceSchema = z.object({

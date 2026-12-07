@@ -1,5 +1,10 @@
 # DATABASE-SCHEMA.md — Felys Firebase Firestore Data Model
 
+> ⚠️ **SEBAGIAN USANG (per Des 2026).** Dokumen ini adalah skema awal MVP.
+> Kontrak data final ada di [SPEC-V2.md](SPEC-V2.md). Bagian yang masih akurat:
+> struktur user-scoped subcollections dan `firestore.rules`. Selalu cek
+> `SPEC-V2.md` sebelum mengubah model data.
+
 Dokumen ini mendefinisikan struktur database **Cloud Firestore (NoSQL Document Store)** untuk Felys, mencakup struktur koleksi (*collections*), dokumen (*documents*), tipe data, indeks komposit, dan aturan keamanan (*Security Rules*).
 
 ---

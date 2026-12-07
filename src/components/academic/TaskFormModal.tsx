@@ -3,13 +3,16 @@
 import React, { useState, useEffect } from "react";
 import { Modal, ModalContent } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { IOSSlider } from "@/components/ui/IOSSlider";
 import { IOSSegmentedControl, SegmentOption } from "@/components/ui/IOSSegmentedControl";
 import { useDataStore } from "@/stores/use-data-store";
 import { PriorityLevel, Task, SubTask } from "@/types/academic";
-import { Sparkles, Plus, Trash2, CheckCircle2, ListChecks, Loader2, Check } from "lucide-react";
+import { Sparkles, Plus, Trash2, CheckCircle2, ListChecks, Loader2, Check, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { triggerHaptic } from "@/lib/haptics";
+import { getUserFriendlyError } from "@/lib/error-messages";
+import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 import { toast } from "sonner";
 
 interface TaskFormModalProps {
@@ -31,6 +34,33 @@ export function TaskFormModal({ isOpen, onClose, taskToEdit }: TaskFormModalProp
   const [newSubtaskTitle, setNewSubtaskTitle] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isAiBreakingDown, setIsAiBreakingDown] = useState(false);
+  const [titleError, setTitleError] = useState("");
+
+  const isDirty = taskToEdit
+    ? title !== taskToEdit.title ||
+      description !== (taskToEdit.description || "") ||
+      priority !== taskToEdit.priority
+    : Boolean(title.trim() || description.trim() || subtasks.length > 0);
+
+  const {
+    showDiscardConfirm,
+    requestClose,
+    confirmDiscard,
+    cancelDiscard,
+  } = useUnsavedChanges(isDirty && !isSubmitting, onClose);
+
+  const isPastDeadline = Boolean(deadline && new Date(deadline).getTime() < Date.now());
+
+  const applyDeadlinePreset = (daysFromNow: number) => {
+    triggerHaptic("light");
+    const target = new Date();
+    target.setDate(target.getDate() + daysFromNow);
+    target.setHours(23, 59, 0, 0);
+    const localIso = new Date(target.getTime() - target.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 16);
+    setDeadline(localIso);
+  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -138,7 +168,11 @@ export function TaskFormModal({ isOpen, onClose, taskToEdit }: TaskFormModalProp
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const finalCourseId = courseId || (courses.length > 0 ? courses[0].id : "general");
-    if (!title.trim() || !deadline || isSubmitting) return;
+    if (!title.trim()) {
+      setTitleError("Nama tugas wajib diisi.");
+      return;
+    }
+    if (!deadline || isSubmitting) return;
 
     try {
       setIsSubmitting(true);
@@ -169,14 +203,16 @@ export function TaskFormModal({ isOpen, onClose, taskToEdit }: TaskFormModalProp
       onClose();
     } catch (err) {
       console.error("Error saving task:", err);
-      toast.error("Gagal menyimpan tugas.");
+      const friendly = getUserFriendlyError(err, "menyimpan tugas");
+      toast.error(friendly.title, { description: friendly.description });
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <Modal open={isOpen} onOpenChange={(open) => !open && onClose()}>
+    <>
+    <Modal open={isOpen} onOpenChange={(open) => !open && requestClose()}>
       <ModalContent
         title={taskToEdit ? "Edit Tugas Kuliah" : "Tambah Tugas Kuliah"}
         description="Felys akan otomatis menghitung urgensi tugas berdasarkan deadline & beban waktu."
@@ -212,10 +248,25 @@ export function TaskFormModal({ isOpen, onClose, taskToEdit }: TaskFormModalProp
               type="text"
               required
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                if (titleError) setTitleError("");
+              }}
               placeholder="Contoh: Makalah Grafika Komputer / Laporan Praktikum"
-              className="w-full bg-[#FAF9FC] dark:bg-[#2F2B3A] border border-border rounded-xl px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-[#7C5CFA]"
+              aria-invalid={Boolean(titleError) || undefined}
+              className={cn(
+                "w-full bg-[#FAF9FC] dark:bg-[#2F2B3A] border rounded-xl px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted focus:outline-none focus:ring-2",
+                titleError
+                  ? "border-[#FF7A85] focus:ring-[#FF7A85]"
+                  : "border-border focus:ring-[#7C5CFA]"
+              )}
             />
+            {titleError && (
+              <p className="mt-1 text-[11px] font-semibold text-[#D93D4A] flex items-center gap-1">
+                <AlertCircle className="w-3 h-3 shrink-0" />
+                {titleError}
+              </p>
+            )}
           </div>
 
           {/* Subtasks Section */}
@@ -329,9 +380,28 @@ export function TaskFormModal({ isOpen, onClose, taskToEdit }: TaskFormModalProp
 
           {/* Deadline */}
           <div>
-            <label className="block text-xs font-bold text-foreground mb-1">
-              Deadline <span className="text-[#FF7A85]">*</span>
-            </label>
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <label className="block text-xs font-bold text-foreground">
+                Deadline <span className="text-[#FF7A85]">*</span>
+              </label>
+              <div className="flex items-center gap-1 flex-wrap">
+                {[
+                  { label: "Hari ini", days: 0 },
+                  { label: "Besok", days: 1 },
+                  { label: "+3 Hari", days: 3 },
+                  { label: "+1 Minggu", days: 7 },
+                ].map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => applyDeadlinePreset(preset.days)}
+                    className="px-2 py-0.5 rounded-lg bg-[#EDE5FF] dark:bg-[#383442] text-[#7C5CFA] dark:text-[#C5B0FF] text-[10px] font-bold hover:opacity-85 transition-opacity"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
             <input
               type="datetime-local"
               required
@@ -339,6 +409,12 @@ export function TaskFormModal({ isOpen, onClose, taskToEdit }: TaskFormModalProp
               onChange={(e) => setDeadline(e.target.value)}
               className="w-full bg-[#FAF9FC] dark:bg-[#2F2B3A] border border-border rounded-xl px-3.5 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#7C5CFA]"
             />
+            {isPastDeadline && (
+              <p className="mt-1 text-[11px] font-semibold text-[#D9821E] flex items-center gap-1">
+                <AlertCircle className="w-3 h-3 shrink-0" />
+                Deadline ini sudah lewat dari waktu sekarang. Pastikan tanggal sudah benar.
+              </p>
+            )}
           </div>
 
           {/* Priority (3 visual options with Apple-style drag selector) */}
@@ -406,7 +482,7 @@ export function TaskFormModal({ isOpen, onClose, taskToEdit }: TaskFormModalProp
 
           {/* Submit Buttons */}
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
-            <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={isSubmitting}>
+            <Button type="button" variant="ghost" size="sm" onClick={requestClose} disabled={isSubmitting}>
               Batal
             </Button>
             <Button
@@ -414,14 +490,28 @@ export function TaskFormModal({ isOpen, onClose, taskToEdit }: TaskFormModalProp
               variant="academic"
               size="sm"
               className="rounded-xl font-bold px-3.5 flex items-center gap-1.5 shadow-xs"
-              disabled={isSubmitting || !title.trim() || !deadline}
+              isLoading={isSubmitting}
+              loadingText="Menyimpan..."
+              disabled={!title.trim() || !deadline}
             >
               <Check className="w-4 h-4" />
-              <span>{isSubmitting ? "Memproses..." : taskToEdit ? "Perbarui" : "Tambah"}</span>
+              <span>{taskToEdit ? "Perbarui" : "Tambah"}</span>
             </Button>
           </div>
         </form>
       </ModalContent>
     </Modal>
+
+    <ConfirmDialog
+      isOpen={showDiscardConfirm}
+      onClose={cancelDiscard}
+      onConfirm={confirmDiscard}
+      variant="warning"
+      title="Buang perubahan?"
+      description="Kamu sudah mengisi data tugas. Jika keluar sekarang, perubahan yang belum disimpan akan hilang."
+      confirmText="Ya, Buang"
+      cancelText="Lanjut Mengisi"
+    />
+    </>
   );
 }

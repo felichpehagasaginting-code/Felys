@@ -18,6 +18,8 @@ import { EmergencyFundModal } from "@/components/finance/EmergencyFundModal";
 import { NLPQuickBar } from "@/components/shared/NLPQuickBar";
 import { DailyAllowanceCard } from "@/components/finance/DailyAllowanceCard";
 import { AccountOverviewGrid } from "@/components/finance/AccountOverviewGrid";
+import { FinanceNavTabs } from "@/components/finance/FinanceNavTabs";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Button } from "@/components/ui/Button";
 import { formatCurrencyIDR, cn } from "@/lib/utils";
 import { Target, Shield } from "lucide-react";
@@ -41,6 +43,7 @@ export default function FinanceTransactionsPage() {
   if (isSyncing) {
     return (
       <div className="space-y-6 animate-in fade-in-50 duration-300">
+        <FinanceNavTabs />
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <MetricCardSkeleton />
           <MetricCardSkeleton />
@@ -78,6 +81,8 @@ export default function FinanceTransactionsPage() {
 
   return (
     <div className="space-y-6">
+      <FinanceNavTabs />
+
       {/* 1. Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -264,9 +269,10 @@ export default function FinanceTransactionsPage() {
               <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
+                data-quick-search
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari transaksi..."
+                placeholder="Cari transaksi... (Tekan /)"
                 className="w-full bg-surface border border-border rounded-xl pl-9 pr-3.5 py-2 text-xs text-foreground placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-[#7FE3C0]"
               />
             </div>
@@ -280,18 +286,33 @@ export default function FinanceTransactionsPage() {
               ))}
             </div>
           ) : (
-            <div className="py-16 text-center rounded-3xl bg-surface border border-border p-6 space-y-3">
-              <div className="w-14 h-14 rounded-2xl bg-[#E0FBF2] text-[#1F8766] flex items-center justify-center mx-auto">
-                <Wallet className="w-7 h-7" />
-              </div>
-              <h3 className="text-base font-bold text-foreground">Tidak Ada Transaksi</h3>
-              <p className="text-xs text-muted max-w-sm mx-auto">
-                Belum ada transaksi pada filter ini.
-              </p>
-              <Button onClick={() => setIsNumpadOpen(true)} variant="finance" size="sm">
-                + Catat Transaksi
-              </Button>
-            </div>
+            <EmptyState
+              icon={<Wallet className="w-6 h-6 text-[#1F8766]" />}
+              title="Tidak Ada Transaksi"
+              description={
+                search.trim() || selectedType !== "all" || selectedCategoryId !== "all"
+                  ? "Tidak ada transaksi yang cocok dengan filter atau pencarian saat ini."
+                  : "Belum ada transaksi tercatat bulan ini."
+              }
+              primaryAction={{
+                label: "Catat Transaksi",
+                onClick: () => setIsNumpadOpen(true),
+                variant: "finance",
+                icon: <Plus className="w-3.5 h-3.5" />,
+              }}
+              secondaryAction={
+                search.trim() || selectedType !== "all" || selectedCategoryId !== "all"
+                  ? {
+                      label: "Reset Filter",
+                      onClick: () => {
+                        setSearch("");
+                        setSelectedType("all");
+                        setSelectedCategoryId("all");
+                      },
+                    }
+                  : undefined
+              }
+            />
           )}
         </div>
 

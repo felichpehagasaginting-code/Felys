@@ -39,15 +39,20 @@ export class FinancialProjectionService {
       };
     }
 
-    const safeRate = Math.max(1000, dailySavingsRate);
-    const daysNeeded = Math.ceil(remaining / safeRate);
+    // Jangan diam-diam membulatkan ke Rp1.000/hari: proyeksi jadi bohong.
+    // Rate tidak valid harus ditolak supaya UI bisa minta input yang benar.
+    if (!Number.isFinite(dailySavingsRate) || dailySavingsRate <= 0) {
+      throw new RangeError("Tarif tabungan harian harus lebih dari 0.");
+    }
+
+    const daysNeeded = Math.ceil(remaining / dailySavingsRate);
     const projectedDate = new Date(now.getTime() + daysNeeded * 24 * 60 * 60 * 1000);
 
     return {
       remainingAmount: remaining,
       daysNeeded,
       projectedDate: projectedDate.toISOString(),
-      dailyRate: safeRate,
+      dailyRate: dailySavingsRate,
     };
   }
 
@@ -65,7 +70,12 @@ export class FinancialProjectionService {
     daysSaved: number;
   } {
     const remaining = Math.max(0, targetAmount - currentAmount);
-    const originalRate = Math.max(1000, baseDailyRate);
+
+    if (remaining > 0 && (!Number.isFinite(baseDailyRate) || baseDailyRate <= 0)) {
+      throw new RangeError("Tarif tabungan harian dasar harus lebih dari 0.");
+    }
+
+    const originalRate = baseDailyRate;
     const newRate = originalRate + extraDailyAmount;
 
     const originalDays = Math.ceil(remaining / originalRate);

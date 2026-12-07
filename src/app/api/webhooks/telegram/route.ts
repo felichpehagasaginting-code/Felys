@@ -1,6 +1,7 @@
 import { TelegramBotService } from "@/server/services/telegram-bot.service";
 import { requireAdminDb } from "@/lib/firebase/auth-helpers";
 import { recomputeUrgency } from "@/server/services/finance-ledger.service";
+import { createTransactionAtomic } from "@/server/services/transaction-writer.service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -65,8 +66,8 @@ export async function POST(req: Request) {
     const text = message.text;
 
     // 2. Process message through NLP & Bot Service
-    const botResult = TelegramBotService.processIncomingText(text, chatId);
-    const uid = TelegramBotService.getUidByChatId(chatId);
+    const botResult = await TelegramBotService.processIncomingText(text, chatId);
+    const uid = await TelegramBotService.getUidByChatId(chatId);
 
     // 3. Persist to Firestore if user is paired and action was triggered
     if (uid && botResult.action) {
@@ -100,18 +101,17 @@ export async function POST(req: Request) {
           });
         } else if (botResult.action === "transaction_added" && botResult.data) {
           const tx = botResult.data;
-          const txRef = db.collection("users").doc(uid).collection("transactions").doc();
-          await txRef.set({
-            type: tx.type || "expense",
-            amount: tx.amount,
-            date: new Date().toISOString(),
-            note: tx.merchantOrNote || tx.note || "Transaksi via Telegram",
-            accountId: tx.accountId || "default",
+          // Jalur atomik yang sama dengan API web: transaksi + budget + saldo
+          // akun + ledger_entries dalam satu commit.
+          await createTransactionAtomic(db, uid, {
+            type: tx.type === "income" ? "income" : "expense",
+            amount: Number(tx.amount),
             categoryId: tx.categoryId || "general",
             categoryName: tx.categoryName || "Umum",
+            note: tx.merchantOrNote || tx.note || "Transaksi via Telegram",
+            date: new Date().toISOString(),
+            accountId: tx.accountId || null,
             provider: tx.provider || "cash",
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
             source: "telegram_bot",
           });
         }

@@ -7,8 +7,8 @@ Dokumen ini mendefinisikan seluruh kontrak **API Routes / Route Handlers** dan *
 ## 1. Konvensi Umum & Standar Komunikasi
 
 - **Base URL:** `/api`
-- **Format Data:** `application/json` (Kecuali AI streaming: `text/event-stream` / `text/plain`)
-- **Autentikasi:** Menggunakan HTTP-only Session Cookie (`__session`) yang diverifikasi menggunakan Firebase Admin SDK (`admin.auth().verifySessionCookie()`).
+- **Format Data:** `application/json` (kecuali AI chat: `text/plain` yang di-stream bertahap)
+- **Autentikasi:** HTTP-only Session Cookie (`__session`) yang diverifikasi dengan Firebase Admin SDK (`verifySessionCookie`). Untuk klien non-browser (mis. tes, mobile), API juga menerima `Authorization: Bearer <ID token>` yang diverifikasi dengan `verifyIdToken`.
 - **Format Respons Sukses Standar:**
   ```json
   {
@@ -296,8 +296,8 @@ Dokumen ini mendefinisikan seluruh kontrak **API Routes / Route Handlers** dan *
 
 ### 5.3 Streaming AI Chat ("Fio")
 - **Endpoint:** `POST /api/ai/chat`
-- **Headers:** `Content-Type: application/json`, `Accept: text/event-stream`
-- **Deskripsi:** Streaming response interaktif via Vercel AI SDK dengan Gemini 1.5/2.5 Flash yang di-inject ringkasan data tugas & keuangan pengguna saat itu.
+- **Headers:** `Content-Type: application/json`, `Accept: text/plain`
+- **Deskripsi:** Streaming response interaktif via Vercel AI SDK (`streamText`) dengan fallback model Gemini 2.5 Flash → 2.0 Flash → 1.5 Flash. Ringkasan data tugas & keuangan pengguna di-inject ke system prompt.
 - **Request Body:**
   ```json
   {
@@ -309,13 +309,13 @@ Dokumen ini mendefinisikan seluruh kontrak **API Routes / Route Handlers** dan *
     ]
   }
   ```
-- **Response:** Data stream (*Server-Sent Events*) dengan persona santai, suportif, dan ringkas.
+- **Response:** `text/plain; charset=utf-8` berupa potongan teks yang dikirim bertahap (chunked). Header `X-RateLimit-Remaining` berisi sisa kuota harian. Status `429` mengembalikan teks alasan dalam `text/plain`.
 
 ---
 
 ## 6. Referensi Dokumen Terkait
 
-- **Arsitektur Sistem:** [ARCHITECTURE.md](file:///f:/Projects/Felys/ARCHITECTURE.md)
-- **Database Schema (Firestore):** [DATABASE-SCHEMA.md](file:///f:/Projects/Felys/DATABASE-SCHEMA.md)
-- **Algoritma AI Logic:** [AI-LOGIC.md](file:///f:/Projects/Felys/AI-LOGIC.md)
-- **Product Requirements:** [PRD.md](file:///f:/Projects/Felys/PRD.md)
+- **Arsitektur Sistem:** [ARCHITECTURE.md](ARCHITECTURE.md)
+- **Database Schema (Firestore):** [DATABASE-SCHEMA.md](DATABASE-SCHEMA.md)
+- **Algoritma AI Logic:** [AI-LOGIC.md](AI-LOGIC.md)
+- **Product Requirements:** [PRD.md](PRD.md)

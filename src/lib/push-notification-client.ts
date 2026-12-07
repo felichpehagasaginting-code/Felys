@@ -17,10 +17,18 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
   return outputArray;
 }
 
-// Fallback public VAPID key for local development testing if not provided in env
-export const DEFAULT_VAPID_PUBLIC_KEY =
-  process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ||
-  "BNwxSUE_kjn9uI8QMrutxs9w-1XW_oyy2448YHHuUlRMSnb9k_LdOT2S8xvCwHPze_6eDz10hV9KMR_rhvVTfFs";
+// Public VAPID key HARUS dari environment. Tidak ada fallback hardcoded:
+// key yang tertulis di source code akan ikut terkirim ke semua browser dan
+// tidak bisa dirotasi tanpa deploy ulang.
+export function getVapidPublicKey(): string {
+  const key = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+  if (!key) {
+    throw new Error(
+      "NEXT_PUBLIC_VAPID_PUBLIC_KEY belum diset. Notifikasi push tidak bisa diaktifkan sampai environment variable ini diisi."
+    );
+  }
+  return key;
+}
 
 export class PushNotificationClient {
   /**
@@ -87,7 +95,7 @@ export class PushNotificationClient {
       }
 
       // 3. Subscribe with PushManager
-      const applicationServerKey = urlBase64ToUint8Array(DEFAULT_VAPID_PUBLIC_KEY) as unknown as BufferSource;
+      const applicationServerKey = urlBase64ToUint8Array(getVapidPublicKey()) as unknown as BufferSource;
       const subscription = await reg.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey,

@@ -1,23 +1,29 @@
 import webpush from "web-push";
 import { requireAdminDb } from "@/lib/firebase/auth-helpers";
 
-const VAPID_PUBLIC_KEY =
-  process.env.VAPID_PUBLIC_KEY ||
-  process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ||
-  "BNwxSUE_kjn9uI8QMrutxs9w-1XW_oyy2448YHHuUlRMSnb9k_LdOT2S8xvCwHPze_6eDz10hV9KMR_rhvVTfFs";
+/**
+ * VAPID credentials MUST come from environment variables.
+ * Tidak ada fallback hardcoded: key privat yang bocor ke source code berarti
+ * siapa pun bisa mengirim push notification atas nama aplikasi.
+ */
+let vapidConfigured = false;
 
-const VAPID_PRIVATE_KEY =
-  process.env.VAPID_PRIVATE_KEY ||
-  "tpW2RTCoGL-dn_e3xGVxtxNIqZtlB9T_AThj6XDRlsU";
+function ensureVapidConfigured(): void {
+  if (vapidConfigured) return;
 
-const VAPID_SUBJECT =
-  process.env.VAPID_SUBJECT || "mailto:developer@felys.app";
+  const publicKey =
+    process.env.VAPID_PUBLIC_KEY || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || "";
+  const privateKey = process.env.VAPID_PRIVATE_KEY || "";
+  const subject = process.env.VAPID_SUBJECT || "mailto:developer@felys.app";
 
-// Configure Web Push VAPID credentials
-try {
-  webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
-} catch (err) {
-  console.warn("Error setting VAPID details:", err);
+  if (!publicKey || !privateKey) {
+    throw new Error(
+      "VAPID keys belum dikonfigurasi. Set VAPID_PUBLIC_KEY (atau NEXT_PUBLIC_VAPID_PUBLIC_KEY) dan VAPID_PRIVATE_KEY di environment."
+    );
+  }
+
+  webpush.setVapidDetails(subject, publicKey, privateKey);
+  vapidConfigured = true;
 }
 
 export interface PushPayload {
@@ -29,6 +35,12 @@ export interface PushPayload {
   data?: Record<string, any>;
 }
 
+export interface PushDispatchResult {
+  sent: number;
+  failed: number;
+  error?: string;
+}
+
 export class PushDispatcherService {
   /**
    * Dispatch Web Push notification to all active devices registered to a specific user
@@ -36,8 +48,10 @@ export class PushDispatcherService {
   public static async sendPushToUser(
     userId: string,
     payload: PushPayload
-  ): Promise<{ sent: number; failed: number }> {
+  ): Promise<PushDispatchResult> {
     try {
+      ensureVapidConfigured();
+
       const db = requireAdminDb();
       const subsSnap = await db
         .collection("users")
@@ -90,8 +104,9 @@ export class PushDispatcherService {
       await Promise.allSettled(promises);
       return { sent, failed };
     } catch (err) {
-      console.error("Failed to send push to user:", err);
-      return { sent: 0, failed: 0 };
+      const message = err instanceof Error ? err.message : "Gagal mengirim push notification.";
+      console.error("Failed to send push to user:", message);
+      return { sent: 0, failed: 0, error: message };
     }
   }
 }

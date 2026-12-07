@@ -9,7 +9,7 @@ Felys dibangun dengan arsitektur **Full-Stack Monolith modern** berbasis **Next.
 │                             CLIENT LAYER (Browser)                          │
 │  - Next.js Client Components (React 19) + Firebase Client SDK              │
 │  - Zustand (Client UI State: Active Mode, AI Drawer, Modal Form)            │
-│  - Tailwind CSS v4 + Framer Motion (Smooth Lavender/Mint Mode Transitions)  │
+│  - Tailwind CSS v3.4 + Framer Motion (Smooth Lavender/Mint Mode Transitions)  │
 └──────────────────────────────────────┬──────────────────────────────────────┘
                                        │ HTTPS / JSON / SSE Streams / WebSockets
 ┌──────────────────────────────────────▼──────────────────────────────────────┐
@@ -50,7 +50,7 @@ Felys dibangun dengan arsitektur **Full-Stack Monolith modern** berbasis **Next.
 | **Database** | **Google Cloud Firestore** | NoSQL document database terkelola, scalable, mendukung subcollections untuk isolasi data user, dan *real-time listener*. |
 | **Authentication** | **Firebase Authentication** | Otentikasi siap pakai mendukung Email/Password, Google OAuth, session token verification via cookie, dan Security Rules. |
 | **Backend & SDK** | **Firebase Admin SDK** (Server) + **Firebase JS SDK v11** (Client) | Manipulasi data aman di server actions/API routes dan listener real-time di client jika diperlukan. |
-| **Styling & Design System** | **Tailwind CSS v4** + CSS Variables | Implementasi palet pastel-pop (Lavender & Mint) sesuai [UI.md](file:///f:/Projects/Felys/UI.md) dengan token variabel warna. |
+| **Styling & Design System** | **Tailwind CSS v3.4** + CSS Variables | Implementasi palet pastel-pop (Lavender & Mint) sesuai [UI.md](UI.md) dengan token variabel warna. |
 | **UI Components & Icons** | **Radix UI Primitives** + **Lucide React** | Komponen aksesibel (WCAG AA), ringan, dan gaya ikon rounded-soft yang ramah. |
 | **Micro-Interactions** | **Framer Motion** | Animasi halus saat switch mode (Lavender ↔ Mint), strikethrough checklist, dan count-up angka. |
 | **State Management** | **Zustand** | Manajemen client state global yang ringan (active mode, drawer AI open/close, draft input). |
@@ -138,7 +138,7 @@ felys/
 ## 4. Core Domain Engine Design
 
 ### 4.1 Academic Urgency Engine (`urgency.service.ts`)
-Mengimplementasikan formula matematis di [AI-LOGIC.md](file:///f:/Projects/Felys/AI-LOGIC.md#L9-L40):
+Mengimplementasikan formula matematis di [AI-LOGIC.md](AI-LOGIC.md#L9-L40):
 - **Formula:** $urgencyScore = (0.5 \times deadlineFactor) + (0.3 \times priorityFactor) + (0.2 \times effortFactor)$
 - **Mekanisme Eksekusi:**
   - **On-Write:** Dihitung saat task dibuat atau diperbarui, langsung disimpan pada field `urgencyScore` di `/users/{userId}/tasks/{taskId}`.
@@ -190,8 +190,8 @@ Mengimplementasikan formula matematis di [AI-LOGIC.md](file:///f:/Projects/Felys
 
 ## 7. Referensi Dokumen Terkait
 
-- **Product Requirements:** [PRD.md](file:///f:/Projects/Felys/PRD.md)
-- **Database Schema (Firestore):** [DATABASE-SCHEMA.md](file:///f:/Projects/Felys/DATABASE-SCHEMA.md)
-- **AI Logic & Algoritma:** [AI-LOGIC.md](file:///f:/Projects/Felys/AI-LOGIC.md)
-- **Desain UI:** [UI.md](file:///f:/Projects/Felys/UI.md)
-- **User Experience (UX):** [UX.md](file:///f:/Projects/Felys/UX.md)
+- **Product Requirements:** [PRD.md](PRD.md)
+- **Database Schema (Firestore):** [DATABASE-SCHEMA.md](DATABASE-SCHEMA.md)
+- **AI Logic & Algoritma:** [AI-LOGIC.md](AI-LOGIC.md)
+- **Desain UI:** [UI.md](UI.md)
+- **User Experience (UX):** [UX.md](UX.md)

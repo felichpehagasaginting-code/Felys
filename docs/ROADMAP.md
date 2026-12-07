@@ -18,7 +18,7 @@ Dokumen ini adalah panduan eksekusi teknis bertahap (*actionable engineering roa
 *Fokus: Menginisialisasi codebase Next.js 15, konfigurasi Firebase Admin & Client SDK, serta setup tema Dual-Mode.*
 
 - [ ] **1.1 Inisialisasi Repositori:**
-  - Setup Next.js 15 (App Router) + TypeScript + Tailwind CSS v4.
+  - Setup Next.js 15 (App Router) + TypeScript + Tailwind CSS v3.4.
   - Setup ESLint, Prettier, dan import aliases (`@/*`).
 - [ ] **1.2 Konfigurasi Firebase:**
   - Setup Firebase Project di Google Cloud Console.
@@ -49,7 +49,7 @@ Dokumen ini adalah panduan eksekusi teknis bertahap (*actionable engineering roa
   - Modal form input tugas (Judul, Mata Kuliah, Deadline picker, Prioritas, Estimasi Jam).
   - Pengelompokan list tugas: *Hari Ini*, *Minggu Ini*, *Nanti*, dan *Selesai*.
 - [ ] **2.3 Urgency Engine Implementation:**
-  - Buat `src/server/services/urgency.service.ts` berbasis formula di [AI-LOGIC.md](file:///f:/Projects/Felys/AI-LOGIC.md#L9-L40).
+  - Buat `src/server/services/urgency.service.ts` berbasis formula di [AI-LOGIC.md](AI-LOGIC.md#L9-L40).
   - Hitung `urgencyScore` secara real-time saat task di-create/update.
   - Fitur drag-and-drop manual order (override).
 - [ ] **2.4 Sub-tasks / Checklist:**
@@ -120,10 +120,10 @@ Dokumen ini adalah panduan eksekusi teknis bertahap (*actionable engineering roa
 
 | Fitur / Modul | Dokumen Referensi |
 | :--- | :--- |
-| **Kebutuhan Produk & Scope** | [PRD.md](file:///f:/Projects/Felys/PRD.md) & [FEATURES.md](file:///f:/Projects/Felys/FEATURES.md) |
-| **Arsitektur & Tech Stack** | [ARCHITECTURE.md](file:///f:/Projects/Felys/ARCHITECTURE.md) |
-| **Database & Firestore Model** | [DATABASE-SCHEMA.md](file:///f:/Projects/Felys/DATABASE-SCHEMA.md) |
-| **Kontrak Endpoint API** | [API-SPEC.md](file:///f:/Projects/Felys/API-SPEC.md) |
-| **Formula & AI Engine** | [AI-LOGIC.md](file:///f:/Projects/Felys/AI-LOGIC.md) |
-| **Design System & Vibe** | [UI.md](file:///f:/Projects/Felys/UI.md) & [UX.md](file:///f:/Projects/Felys/UX.md) |
-| **Tone of Voice & Persona** | [BRANDING.md](file:///f:/Projects/Felys/BRANDING.md) |
+| **Kebutuhan Produk & Scope** | [PRD.md](PRD.md) & [FEATURES.md](FEATURES.md) |
+| **Arsitektur & Tech Stack** | [ARCHITECTURE.md](ARCHITECTURE.md) |
+| **Database & Firestore Model** | [DATABASE-SCHEMA.md](DATABASE-SCHEMA.md) |
+| **Kontrak Endpoint API** | [API-SPEC.md](API-SPEC.md) |
+| **Formula & AI Engine** | [AI-LOGIC.md](AI-LOGIC.md) |
+| **Design System & Vibe** | [UI.md](UI.md) & [UX.md](UX.md) |
+| **Tone of Voice & Persona** | [BRANDING.md](BRANDING.md) |
