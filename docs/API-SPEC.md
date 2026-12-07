@@ -294,27 +294,52 @@ Dokumen ini mendefinisikan seluruh kontrak **API Routes / Route Handlers** dan *
 - **Endpoint:** `PATCH /api/ai/insights/:id/dismiss`
 - **Response (200 OK):** Mengubah `isDismissed` menjadi `true`.
 
-### 5.3 Streaming AI Chat ("Fio")
+### 5.3 Streaming AI Chat & Full CRUD Tool Calling ("Fio")
 - **Endpoint:** `POST /api/ai/chat`
-- **Headers:** `Content-Type: application/json`, `Accept: text/plain`
-- **Deskripsi:** Streaming response interaktif via Vercel AI SDK (`streamText`) dengan fallback model Gemini 2.5 Flash → 2.0 Flash → 1.5 Flash. Ringkasan data tugas & keuangan pengguna di-inject ke system prompt.
+- **Headers:** `Content-Type: application/json`, `Authorization: Bearer <ID token>` (atau cookie `__session`), `Accept: text/plain`
+- **Deskripsi:** Streaming response interaktif via Vercel AI SDK (`streamText` + `maxSteps: 5`) dengan fallback model Gemini 2.5 Flash → 2.0 Flash → 1.5 Flash. Untuk user terautentikasi (`uid` terverifikasi + Firebase Admin aktif), Fio dibekali **16 server-side CRUD tools** (`src/server/services/fio-tools.service.ts`) mencakup rekening/saldo, transfer, transaksi atomik, budget, tabungan, utang, tagihan rutin, tugas, mata kuliah, dan target D-Day. Aksi hapus (`delete_*`) mewajibkan 1x konfirmasi di chat (`confirmed: true`).
 - **Request Body:**
   ```json
   {
     "messages": [
       {
         "role": "user",
-        "content": "Boleh ga aku nongkrong malam ini?"
+        "content": "Ubah saldo Superbank jadi 15.558.000"
       }
-    ]
+    ],
+    "context": { ... }
   }
   ```
 - **Response:** `text/plain; charset=utf-8` berupa potongan teks yang dikirim bertahap (chunked). Header `X-RateLimit-Remaining` berisi sisa kuota harian. Status `429` mengembalikan teks alasan dalam `text/plain`.
 
 ---
 
-## 6. Referensi Dokumen Terkait
+## 6. Multi-Account, Data Portability & System Telemetry API
 
+### 6.1 Rekonsiliasi Saldo Akun Atomik
+- **Endpoint:** `POST /api/finance/accounts/adjust`
+- **Request Body:** `{ accountId, newBalance, reason?, idempotencyKey?, accountSnapshot? }`
+- **Deskripsi:** Memperbarui `currentBalance` akun secara atomik di Firestore server (mendukung upsert bila akun baru dibuat offline) + menulis jurnal immutable ke `ledger_entries` dengan deduplikasi `idempotencyKey`.
+
+### 6.2 Transfer Antar Akun Atomik
+- **Endpoint:** `POST /api/finance/accounts/transfer`
+- **Request Body:** `{ fromId, toId, amount, note? }`
+- **Deskripsi:** Memindahkan saldo antar dua akun dalam satu Firestore transaction + menulis 2 jurnal (`account_transfer_out` & `account_transfer_in`).
+
+### 6.3 Export & Restore Backup Data Pengguna
+- **Endpoint Export:** `GET /api/user/export` — mengunduh seluruh koleksi data user dalam format JSON (`app: "Felys"`, `exportVersion: 1`).
+- **Endpoint Restore:** `POST /api/user/import` — memvalidasi payload backup JSON v1 via Zod lalu melakukan batch merge restore ke Firestore user.
+
+### 6.4 Client Error Telemetry & System Health
+- **Endpoint Health:** `GET /api/system/health` — melaporkan status `geminiAi`, `firebaseAdmin`, `rateLimiter`, dan metrik runtime.
+- **Endpoint Client Error:** `POST /api/system/client-error` — menerima laporan error browser (rate-limited 20/menit per IP, TTL 30 hari di `system_client_errors`).
+
+---
+
+## 7. Referensi Dokumen Terkait
+
+- **Sumber Kebenaran Implementasi:** [SPEC-V2.md](SPEC-V2.md)
+- **Panduan Operasional & Env:** [OPERATIONS.md](OPERATIONS.md)
 - **Arsitektur Sistem:** [ARCHITECTURE.md](ARCHITECTURE.md)
 - **Database Schema (Firestore):** [DATABASE-SCHEMA.md](DATABASE-SCHEMA.md)
 - **Algoritma AI Logic:** [AI-LOGIC.md](AI-LOGIC.md)

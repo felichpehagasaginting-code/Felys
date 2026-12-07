@@ -48,10 +48,10 @@ Sebagai mahasiswa, dua beban terbesar dalam keseharian adalah **deadline tugas k
   - 🔴 **Overbudget** ($\ge 100\%$)
 - **Kantong Dana Darurat & Celengan Impian (*Savings Goals*):** Sisihkan tabungan khusus laptop baru, liburan semester, atau dana darurat kosan secara otomatis.
 
-### 🤖 3. Engine Asisten AI "Fio" & Insight Lintas Mode
-- **Insight Lintas Mode (Cross-Mode Heuristics):** Mendeteksi otomatis saat pengguna memiliki $\ge 2$ deadline mendesak ($\le 7$ hari) dan pengeluaran non-esensial sudah $\ge 70\%$, lalu memberikan saran solutif (misal: ajakan ngerjain tugas di kos sambil seduh kopi hemat).
-- **Streaming Chat Drawer:** Obrolan interaktif real-time ditenagai **Google Gemini API** yang membaca data tugas, jadwal kuliah, dokumen materi PDF, dan kondisi budget pengguna secara kontekstual.
-- **Production Multi-Tier Fallback Chain:** Otomatis berganti model (`gemini-2.5-flash` $\rightarrow$ `gemini-2.0-flash` $\rightarrow$ `gemini-1.5-flash`) untuk menjamin AI 100% selalu online dan stabil di production.
+### 🤖 3. Engine Asisten AI "Fio" (Full CRUD Agent & Insight Lintas Mode)
+- **Full CRUD via Tool Calling (16 Server-Side Tools):** Fio bukan sekadar chatbot baca-saja — user yang sudah login bisa langsung memerintahkan Fio untuk mengubah saldo rekening (*"Ubah saldo Superbank jadi 15.558.000"*), mencatat/edit/hapus transaksi atomik, transfer antar akun, mengatur budget, menambah/menyelesaikan tugas kuliah, mengelola tabungan/utang/tagihan rutin, hingga mengatur target D-Day secara real-time lintas perangkat (dengan konfirmasi 1x untuk aksi hapus).
+- **Insight Lintas Mode (Cross-Mode Heuristics):** Mendeteksi otomatis saat pengguna memiliki $\ge 2$ deadline mendesak ($\le 7$ hari) dan pengeluaran non-esensial sudah $\ge 70\%$, lalu memberikan saran solutif.
+- **Streaming Chat Drawer & Salin 1-Klik:** Obrolan interaktif real-time ditenagai **Google Gemini API** (`gemini-2.5-flash` $\rightarrow$ `2.0-flash` $\rightarrow$ `1.5-flash`), dilengkapi waktu 24-jam WIB akurat, tombol Salin 1-klik, dan dukungan scroll mouse bebas konflik Lenis.
 
 ---
 
@@ -117,7 +117,10 @@ Dirancang khusus agar tab Felys dapat dibuka sepanjang hari di latar belakang ta
 | 📅 **Tagihan & Biaya Rutin Mahasiswa** | Kelola pengingat pembayaran uang kos bulanan, UKT/SPP semesteran, WiFi, dan langganan dengan tombol *1-Click Pay & Record*. |
 | 🛡️ **Proteksi AI & Rate Limiting** | Keamanan token Firebase Auth + sliding-window rate limiter (maksimal 50 request/24 jam per akun) untuk mencegah lonjakan kuota API. |
 | 📳 **Haptic Tactile & Undo Toast** | Getaran tactile pada perangkat mobile PWA, konfirmasi hapus data, serta **Tombol Undo (Batalkan)** 5 detik untuk memulihkan catatan yang tidak sengaja terhapus. |
-| 📱 **Progressive Web App (PWA)** | Install ke layar utama iPhone/Android dengan service worker background support dan ikon kustom elegan dual-mode. |
+| 📱 **Progressive Web App (PWA)** | Install ke layar utama iPhone/Android dengan service worker `felys-cache-v3` (batas 60 entri), manifest tunggal `/manifest.webmanifest`, dan ikon kustom dual-mode. |
+| ⌨️ **10 Prinsip Heuristik Nielsen & Command Palette** | Command Palette (`Ctrl+K` / tombol mobile), pusat bantuan & pintasan (`?`), `FinanceNavTabs`, dirty-form guard (`useUnsavedChanges`), tombol *Reset Filter* & clear pencarian, pesan error ramah pengguna (`error-messages.ts`), dan *Skip-to-Content* WCAG. |
+| 🔁 **Offline Sync Queue & Cross-Device Atomic Sync** | Mutasi saldo & transfer berkomitmen lewat server API atomik dengan `idempotencyKey`, `experimentalAutoDetectLongPolling` untuk iOS Safari/PWA, serta antrean offline persisten yang otomatis *flush* saat `window.online`. |
+| 📦 **Backup Export/Restore JSON & Import CSV** | Portabilitas data dua arah di Pengaturan: unduh backup JSON lengkap (`/api/user/export`), pulihkan backup JSON (`/api/user/import`), dan impor massal mutasi bank/spreadsheet CSV. |
 
 ---
 
@@ -211,7 +214,7 @@ Buat file `.env.local` di root direktori dan sesuaikan kredensial:
 # Gemini API Key
 GEMINI_API_KEY=your_gemini_api_key_here
 
-# Firebase Client Web Config
+# Firebase Client Web Config (di Vercel simpan sebagai tipe Config / plain)
 NEXT_PUBLIC_FIREBASE_API_KEY=your_firebase_api_key
 NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
 NEXT_PUBLIC_FIREBASE_PROJECT_ID=your_project_id
@@ -219,6 +222,11 @@ NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=your_project.firebasestorage.app
 NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
 NEXT_PUBLIC_FIREBASE_APP_ID=your_app_id
 NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID=your_measurement_id
+
+# Firebase Admin SDK (Server-Side — simpan sebagai Sensitive di Vercel)
+FIREBASE_PROJECT_ID=your_project_id
+FIREBASE_CLIENT_EMAIL=firebase-adminsdk-xxxx@your_project_id.iam.gserviceaccount.com
+FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
 
 # Optional: Web Push Notification VAPID Keys
 NEXT_PUBLIC_VAPID_PUBLIC_KEY=your_vapid_public_key
@@ -235,9 +243,13 @@ npm run dev
 ```
 Akses aplikasi melalui browser di **`http://localhost:3000`**.
 
-### 5. Build Produksi
+### 5. Verifikasi & Build Produksi
 ```bash
-npm run build
+npm run typecheck   # Validasi TypeScript (tsc --noEmit)
+npm run lint        # Validasi ESLint flat config
+npm test            # Jalankan 27 suite / 105 unit tests (Vitest)
+npm run test:e2e    # Jalankan E2E smoke tests (Playwright)
+npm run build       # Build produksi (strict TypeScript + ESLint aktif)
 npm run start
 ```
 

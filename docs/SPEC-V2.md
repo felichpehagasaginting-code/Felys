@@ -48,3 +48,11 @@ P10 dynamic import berat + Firestore source-of-truth (push lokal hanya bila remo
 - **Guest migration idempoten**: flag per-UID + `createIfMissing`, tidak ada duplikasi saat login berulang.
 - **Proyeksi finansial jujur**: rate <= 0 ditolak (`RangeError`), tidak lagi di-clamp ke Rp1.000/hari.
 - **Recurring bill**: `lastPaidDate` diperbarui setelah pembayaran (tidak bisa dibayar dobel tanpa sadar).
+
+## 7. Upgrade Desember 2026 (v2.2.0 — Fio AI CRUD, 10 Heuristik Nielsen & Sync Hardening)
+- **Fio AI Full CRUD**: 16 server-side tool di `src/server/services/fio-tools.service.ts` (`streamText` + `maxSteps: 5`) mencakup akun/saldo, transfer, transaksi atomik, budget, tabungan, utang, tagihan rutin, tugas, mata kuliah, dan D-Day; pencocokan nama fuzzy, konfirmasi 1x untuk delete, serta jam 24-jam WIB akurat.
+- **Sinkronisasi Saldo Lintas Perangkat & Offline Queue**: `adjustAccountBalance` & `transferBetweenAccounts` wajib melalui server API HTTP (`/api/finance/accounts/adjust` & `/transfer`) dengan `idempotencyKey` dan upsert `accountSnapshot`, `experimentalAutoDetectLongPolling: true` untuk iOS Safari/PWA, serta antrean offline persisten (`src/lib/offline-sync-queue.ts`) dengan auto-replay saat online.
+- **10 Prinsip Heuristik Nielsen UI/UX**: `CommandPalette` (`Ctrl+K` & mobile), `HelpShortcutsModal` (`?`), `FinanceNavTabs`, `EmptyState` + Reset Filter, `Button isLoading`, `ConfirmDialog` multi-varian, `useUnsavedChanges` dirty guard, `getUserFriendlyError`, swipe-to-delete berkonfirmasi, fix scroll mouse AI drawer (`data-lenis-prevent`), tombol Salin 1-klik di balasan Fio, dan Skip-to-content WCAG.
+- **Isolasi Cache Akun Ketat**: `felys_local_owner_uid` di `use-auth-store.ts` membersihkan cache akun lama saat logout/sesi hilang/pindah akun (teruji di `use-auth-store.test.ts`).
+- **Portabilitas Data Dua Arah**: `POST /api/user/import` (restore JSON backup merge) + import CSV mutasi bank di `DataPortabilityCard.tsx`.
+- **Kualitas Build, Rules & PWA**: ESLint flat config (`eslint.config.mjs`), `ignoreDuringBuilds: false` & `ignoreBuildErrors: false`, Playwright E2E di CI, validasi skema `firestore.rules` di semua subkoleksi, PWA cache `felys-cache-v3` (maks 60 entri) + manifest tunggal `/manifest.webmanifest`, lazy-load modal layout, serta **27 file test / 105 unit tests**.

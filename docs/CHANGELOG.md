@@ -1,5 +1,27 @@
 # Felys Changelog
 
+## [2.2.0] - 2026-12-07
+
+### Fio AI Full CRUD (Tool / Function Calling)
+- **16 Server-Side CRUD Tools (`fio-tools.service.ts`)**: Fio kini dapat langsung mengeksekusi operasi Create, Read, Update, dan Delete via Vercel AI SDK `streamText({ tools, maxSteps: 5 })` + Firebase Admin SDK mencakup akun & saldo (`adjust_account_balance`, `transfer_between_accounts`, `create_account`, `delete_account`), transaksi atomik (`create_transaction`, `update_transaction`, `delete_transaction`, `list_recent_transactions`), budget (`set_budget_limit`), tabungan (`manage_savings_goal`), utang (`manage_debt`), tagihan rutin (`manage_recurring_bill`), tugas kuliah (`create_task`, `update_task`, `delete_task`, `list_tasks`), mata kuliah (`manage_course`), dan target D-Day (`set_dday_event`).
+- **Keamanan & Akurasi AI**: pencocokan nama fuzzy + deteksi ambiguitas, wajib konfirmasi 1x di chat untuk aksi hapus (`confirmed: true`), guard anti-eksekusi ganda saat fallback model, bypass perintah CRUD di `detectSkillIntent`, serta format waktu 24-jam WIB eksplisit.
+
+### Sinkronisasi Lintas Perangkat, Offline Queue & Isolasi Sesi
+- **Cross-device balance sync**: `adjustAccountBalance`, `transferBetweenAccounts`, dan `updateAccount` (perubahan saldo) kini menulis lewat server HTTP API atomik (`/api/finance/accounts/adjust` & `/transfer`) dengan `idempotencyKey` dan upsert `accountSnapshot`, ditambah `experimentalAutoDetectLongPolling: true` agar kebal WebChannel stall di iOS Safari/PWA.
+- **Offline Sync Queue (`offline-sync-queue.ts`)**: antrean mutasi persisten di `localStorage` dengan deduplikasi `idempotencyKey`, auto-flush saat `window.online`, dan tombol *Sinkronkan sekarang* di `SyncStatusBanner`.
+- **Zero-leakage Auth Cache Isolation (`use-auth-store.ts`)**: pelacakan `felys_local_owner_uid` memastikan cache akun lama langsung dihapus saat logout, sesi hilang, atau berpindah akun (terkunci oleh `use-auth-store.test.ts`).
+
+### 10 Prinsip Heuristik Nielsen & Peningkatan UX
+- **Command Palette (`Ctrl+K` / tombol mobile)**, **Pusat Bantuan & Pintasan (`?`)**, dan pintasan keyboard global (`N`, `F`, `M`, `/`, `?`, `Esc`).
+- **Konsistensi Navigasi & Kontrol**: `FinanceNavTabs` sejajar dengan `AcademicNavTabs`, `EmptyState` terstandar + tombol *Reset Filter*, `useUnsavedChanges` dirty-form guard di `TaskFormModal`, preset cepat deadline, konfirmasi `ConfirmDialog` multi-varian untuk swipe-to-delete & hapus rekening, tombol clear (`X`) di kolom pencarian, tombol **Salin** 1-klik di setiap balasan Fio, serta tautan *Skip to main content* (WCAG).
+- **Pesan Error Manusiawi (`error-messages.ts`)**: pemetaan konteks sync dan error jaringan/sesi menjadi sebab + langkah pemulihan.
+- **Fix Scroll Mouse AI Drawer & Modal**: menambahkan `data-lenis-prevent`, `overscroll-contain`, dan pause Lenis saat `AIDrawer` terbuka.
+
+### Portabilitas Data, Performa, Keamanan & CI/CD
+- **Backup Restore & CSV Import**: endpoint `POST /api/user/import` (merge restore backup JSON Felys v1), parser CSV mutasi bank/spreadsheet (`backup-import.ts`), dan kartu modular `DataPortabilityCard` di Pengaturan.
+- **ESLint, Strict Build & CI**: `eslint.config.mjs` (flat config), `ignoreDuringBuilds: false` & `ignoreBuildErrors: false` di `next.config.ts`, job `lint` + `e2e` (Playwright) di `.github/workflows/ci.yml`, dan **27 file test / 105 unit test lulus**.
+- **Hardened `firestore.rules` & PWA v3**: validasi tipe & batas panjang di semua subkoleksi user, pembersihan duplikasi `public/manifest.json` (tunggal via `/manifest.webmanifest`), cache `felys-cache-v3` dengan batas 60 entri, lazy-load 9 modal/widget di `(dashboard)/layout.tsx`, serta modularisasi `AccountsRepo` & `AIChatHeader`.
+
 ## [2.1.0] - 2026-12-07
 
 ### Security & Serverless Correctness

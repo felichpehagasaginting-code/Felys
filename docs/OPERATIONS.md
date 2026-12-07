@@ -8,7 +8,7 @@ Panduan operasional production. Untuk kontrak data lihat [SPEC-V2.md](SPEC-V2.md
 
 | Variable | Wajib | Dipakai di | Catatan |
 | :--- | :---: | :--- | :--- |
-| `NEXT_PUBLIC_FIREBASE_API_KEY` | ✅ | client | Build gagal dengan pesan jelas kalau kosong. |
+| `NEXT_PUBLIC_FIREBASE_API_KEY` | ✅ | client | Di Vercel wajib disimpan sebagai tipe **Config (`plain`)**, bukan *Sensitive*. Jika kosong saat prerender, build memakai placeholder aman + banner peringatan. |
 | `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | ✅ | client | |
 | `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | ✅ | client | |
 | `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | ✅ | client | |
@@ -17,7 +17,7 @@ Panduan operasional production. Untuk kontrak data lihat [SPEC-V2.md](SPEC-V2.md
 | `NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID` | ➖ | client | Opsional (Analytics). |
 | `FIREBASE_PROJECT_ID` | ✅ | server | Admin SDK. |
 | `FIREBASE_CLIENT_EMAIL` | ✅ | server | Service account. |
-| `FIREBASE_PRIVATE_KEY` | ✅ | server | Simpan `\n` literal; jangan commit. |
+| `FIREBASE_PRIVATE_KEY` | ✅ | server | Simpan sebagai **Sensitive** di Vercel; `admin.ts` otomatis membersihkan tanda kutip pembungkus & mengubah `\n` literal. Jangan commit. |
 | `GEMINI_API_KEY` | ✅ | server | Bisa juga `GOOGLE_GENERATIVE_AI_API_KEY`. |
 | `CRON_SECRET` | ✅ | server | Query `?secret=` untuk `/api/cron/*`. |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | ✅* | client | *Wajib kalau push diaktifkan. |
@@ -59,24 +59,23 @@ in-memory — **jangan** andalkan mode itu di production.
 
 ---
 
-## 3. Deploy
+## 3. Deploy & CI/CD
 
 1. `npm ci`
 2. `npm run typecheck`
-3. `npm test`
-4. `npm run build`
-5. Deploy `firestore.rules` + `firestore.indexes.json`:
+3. `npm run lint`
+4. `npm test` (27 file / 105 unit tests)
+5. `npm run build`
+6. Deploy `firestore.rules` + `firestore.indexes.json`:
    ```bash
    firebase deploy --only firestore:rules,firestore:indexes
    ```
-6. Pastikan Vercel Cron aktif (`vercel.json`):
+7. Pastikan Vercel Cron aktif (`vercel.json`):
    - `0 17 * * *` recalculate urgency
    - `0 17 1 * *` clone budget bulanan
    - `0 0 * * *` reminders
 
-`next.config.ts` sengaja mematikan typecheck/lint saat build Vercel.
-Konsekuensinya: **CI wajib hijau** sebelum merge. Jangan merge kalau
-`Type Check (TypeScript)` atau `Unit Tests (Vitest)` merah.
+`next.config.ts` mengaktifkan `ignoreDuringBuilds: false` dan `ignoreBuildErrors: false` (validasi ESLint + TypeScript ketat saat build). Pipeline CI di `.github/workflows/ci.yml` menjalankan `typecheck`, `lint`, `test`, `build`, dan `e2e` (Playwright Chromium).
 
 ---
 
