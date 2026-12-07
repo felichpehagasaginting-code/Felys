@@ -15,6 +15,10 @@
 
 [Fitur Utama](#-fitur-unggulan) • [Upgrade Terbaru](#-fitur-dan-upgrade-terbaru) • [Multi-Account & E-Wallet](#-alokasi-penyimpanan-multi-rekening--e-wallet) • [Always-Open Web Companion](#-always-open-web-companion) • [Arsitektur](#-arsitektur--tech-stack) • [Formula AI](#-ai-engine--urgency-scoring) • [Panduan Instalasi](#-cara-menjalankan-proyek) • [Dokumentasi](#-arsip-dokumentasi)
 
+<br />
+
+<img src="docs/felys-promo-infographic.png" alt="Infografis Promosi Felys — Atur Waktu, Atur Uang, Tenang Aja" width="560" />
+
 </div>
 
 ---
