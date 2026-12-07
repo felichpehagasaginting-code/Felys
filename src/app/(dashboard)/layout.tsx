@@ -16,6 +16,7 @@ import { SyncStatusBanner } from "@/components/shared/SyncStatusBanner";
 import { useKeyboardShortcuts } from "@/lib/use-keyboard-shortcuts";
 import { useAIStore } from "@/stores/use-ai-store";
 import { OfflineStatusBanner } from "@/components/shared/OfflineStatusBanner";
+import { isFirebaseConfigured } from "@/lib/firebase/client";
 
 // Lazy-load modal & widget berat agar First Load JS halaman utama jauh lebih ringan
 const AIDrawer = dynamic(
@@ -162,7 +163,15 @@ export default function DashboardLayout({
           <div className="flex items-center gap-2 min-w-0">
             <Sparkles className="w-4 h-4 text-[#7C5CFA] shrink-0" />
             <span className="leading-snug text-[11px] sm:text-xs">
-              Kamu sedang dalam mode pratinjau. <b>Masuk atau daftar</b> untuk menyimpan data tugas & keuangan kamu secara permanen di Cloud Firestore.
+              {isFirebaseConfigured ? (
+                <>
+                  Kamu sedang dalam mode pratinjau. <b>Masuk atau daftar</b> untuk menyimpan data tugas &amp; keuangan kamu secara permanen di Cloud Firestore.
+                </>
+              ) : (
+                <>
+                  <b>Konfigurasi Firebase Cloud belum aktif di server ini.</b> Tambahkan <code>NEXT_PUBLIC_FIREBASE_*</code> di Environment Variables deployment agar login &amp; sinkronisasi cloud aktif.
+                </>
+              )}
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">

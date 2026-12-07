@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { User, onAuthStateChanged, signOut as fbSignOut } from "firebase/auth";
-import { auth } from "@/lib/firebase/client";
+import { auth, isFirebaseConfigured } from "@/lib/firebase/client";
 import { useDataStore } from "./use-data-store";
 import { useAIStore } from "./use-ai-store";
 import { usePomodoroStore } from "./use-pomodoro-store";
@@ -95,73 +95,81 @@ export const useAuthStore = create<AuthState>((set) => ({
 
 let activeSyncUnsubscribe: (() => void) | null = null;
 
+export async function handleAuthStateChange(currentUser: User | null): Promise<void> {
+  // Cek sebelum setUser(null) menghapus felys_display_name, supaya cache akun lama
+  // (sebelum felys_local_owner_uid diperkenalkan) tetap terdeteksi dan dibersihkan.
+  const hadAuthCache = Boolean(
+    activeSyncUnsubscribe || getLocalOwnerUid() || loadCachedName()
+  );
+  useAuthStore.getState().setUser(currentUser);
+
+  if (currentUser) {
+    const prevOwner = getLocalOwnerUid();
+    if (prevOwner && prevOwner !== currentUser.uid) {
+      // Beralih ke akun berbeda: bersihkan cache akun lama sebelum migrasi/sync
+      useDataStore.getState().resetDataStore();
+      useAIStore.getState().resetAIStore();
+      usePomodoroStore.getState().resetPomodoroStore();
+    }
+
+    // 1. Migrate any guest data created before login into this Google account in Firestore
+    if (!prevOwner) {
+      await FirestoreService.migrateLocalGuestData(currentUser.uid);
+    }
+    setLocalOwnerUid(currentUser.uid);
+
+    // 2. Sync profile document /users/{userId}
+    await FirestoreService.syncUserProfile(currentUser.uid, {
+      id: currentUser.uid,
+      name: currentUser.displayName || "Mahasiswa Felys",
+      email: currentUser.email || "",
+      photoURL: currentUser.photoURL || null,
+    }).catch((e) => console.warn("Profile sync error:", e));
+
+    // 3. Stop previous listener if any
+    if (activeSyncUnsubscribe) {
+      activeSyncUnsubscribe();
+      activeSyncUnsubscribe = null;
+    }
+
+    // 4. Instantly start real-time Firestore sync across all stores
+    const unsubData = useDataStore.getState().initFirestoreSync(currentUser.uid);
+    const unsubAI = useAIStore.getState().initFirestoreSync(currentUser.uid);
+    const unsubPomodoro = usePomodoroStore.getState().initFirestoreSync(currentUser.uid);
+
+    activeSyncUnsubscribe = () => {
+      unsubData();
+      unsubAI();
+      unsubPomodoro();
+    };
+
+    // 5. Trigger background user summary metrics update for Firebase Console admin visibility
+    fetch("/api/user/sync-stats", { method: "POST" }).catch(() => {});
+  } else {
+    // User tidak login / sesi berakhir: teardown listener aktif
+    if (activeSyncUnsubscribe) {
+      activeSyncUnsubscribe();
+      activeSyncUnsubscribe = null;
+    }
+    if (hadAuthCache) {
+      // Cegah kebocoran data akun lama ke mode pratinjau (belum login)
+      setLocalOwnerUid(null);
+      saveCachedName(null);
+      useDataStore.getState().resetDataStore();
+      useAIStore.getState().resetAIStore();
+      usePomodoroStore.getState().resetPomodoroStore();
+    }
+    // Jika murni pengunjung mode tamu (tidak ada bekas pemilik akun), data tamu lokal tetap aman
+  }
+}
+
 // Initialize global auth listener with comprehensive Firestore synchronization
 if (typeof window !== "undefined") {
-  onAuthStateChanged(auth, async (currentUser) => {
-    // Cek sebelum setUser(null) menghapus felys_display_name, supaya cache akun lama
-    // (sebelum felys_local_owner_uid diperkenalkan) tetap terdeteksi dan dibersihkan.
-    const hadAuthCache = Boolean(
-      activeSyncUnsubscribe || getLocalOwnerUid() || loadCachedName()
-    );
-    useAuthStore.getState().setUser(currentUser);
-
-    if (currentUser) {
-      const prevOwner = getLocalOwnerUid();
-      if (prevOwner && prevOwner !== currentUser.uid) {
-        // Beralih ke akun berbeda: bersihkan cache akun lama sebelum migrasi/sync
-        useDataStore.getState().resetDataStore();
-        useAIStore.getState().resetAIStore();
-        usePomodoroStore.getState().resetPomodoroStore();
-      }
-
-      // 1. Migrate any guest data created before login into this Google account in Firestore
-      if (!prevOwner) {
-        await FirestoreService.migrateLocalGuestData(currentUser.uid);
-      }
-      setLocalOwnerUid(currentUser.uid);
-
-      // 2. Sync profile document /users/{userId}
-      await FirestoreService.syncUserProfile(currentUser.uid, {
-        id: currentUser.uid,
-        name: currentUser.displayName || "Mahasiswa Felys",
-        email: currentUser.email || "",
-        photoURL: currentUser.photoURL || null,
-      }).catch((e) => console.warn("Profile sync error:", e));
-
-      // 3. Stop previous listener if any
-      if (activeSyncUnsubscribe) {
-        activeSyncUnsubscribe();
-        activeSyncUnsubscribe = null;
-      }
-
-      // 4. Instantly start real-time Firestore sync across all stores
-      const unsubData = useDataStore.getState().initFirestoreSync(currentUser.uid);
-      const unsubAI = useAIStore.getState().initFirestoreSync(currentUser.uid);
-      const unsubPomodoro = usePomodoroStore.getState().initFirestoreSync(currentUser.uid);
-
-      activeSyncUnsubscribe = () => {
-        unsubData();
-        unsubAI();
-        unsubPomodoro();
-      };
-
-      // 5. Trigger background user summary metrics update for Firebase Console admin visibility
-      fetch("/api/user/sync-stats", { method: "POST" }).catch(() => {});
-    } else {
-      // User tidak login / sesi berakhir: teardown listener aktif
-      if (activeSyncUnsubscribe) {
-        activeSyncUnsubscribe();
-        activeSyncUnsubscribe = null;
-      }
-      if (hadAuthCache) {
-        // Cegah kebocoran data akun lama ke mode pratinjau (belum login)
-        setLocalOwnerUid(null);
-        saveCachedName(null);
-        useDataStore.getState().resetDataStore();
-        useAIStore.getState().resetAIStore();
-        usePomodoroStore.getState().resetPomodoroStore();
-      }
-      // Jika murni pengunjung mode tamu (tidak ada bekas pemilik akun), data tamu lokal tetap aman
-    }
-  });
+  if (!isFirebaseConfigured) {
+    void handleAuthStateChange(null);
+  } else {
+    onAuthStateChanged(auth, (currentUser) => {
+      void handleAuthStateChange(currentUser);
+    });
+  }
 }
