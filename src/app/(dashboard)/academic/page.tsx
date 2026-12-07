@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Plus, Search, Filter, BookOpen, CheckCircle2, ListFilter, GraduationCap } from "lucide-react";
+import { Plus, Search, Filter, BookOpen, CheckCircle2, ListFilter, GraduationCap, X } from "lucide-react";
 import { useDataStore } from "@/stores/use-data-store";
 import { useAuthStore } from "@/stores/use-auth-store";
 import { TaskCard } from "@/components/academic/TaskCard";
@@ -172,8 +172,18 @@ export default function AcademicTasksPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari tugas kuliah... (Tekan /)"
-              className="w-full bg-surface border border-border rounded-xl pl-9 pr-3.5 py-2 text-xs text-foreground placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-[#7C5CFA]"
+              className="w-full bg-surface border border-border rounded-xl pl-9 pr-8 py-2 text-xs text-foreground placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-[#7C5CFA]"
             />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label="Bersihkan pencarian"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-muted hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
         </div>
 

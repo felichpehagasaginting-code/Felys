@@ -147,6 +147,12 @@ export default function DashboardLayout({
 
   return (
     <div className="min-h-screen min-h-dvh flex flex-col bg-background text-foreground transition-colors duration-300">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-accent-deep focus:text-white focus:text-xs focus:font-bold focus:shadow-lg"
+      >
+        Lompat ke konten utama
+      </a>
       <ScrollProgress />
       <OfflineStatusBanner />
       <SyncStatusBanner />
@@ -191,7 +197,7 @@ export default function DashboardLayout({
         <Sidebar />
 
         {/* Page Content */}
-        <main className="flex-1 p-3.5 sm:p-6 lg:p-8 pb-28 sm:pb-32 lg:pb-8 min-w-0">
+        <main id="main-content" className="flex-1 p-3.5 sm:p-6 lg:p-8 pb-28 sm:pb-32 lg:pb-8 min-w-0">
           {children}
         </main>
       </div>

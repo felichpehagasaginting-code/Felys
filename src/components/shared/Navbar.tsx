@@ -145,17 +145,17 @@ export function Navbar({ onOpenQuickAdd, onOpenCommandPalette, onOpenHelp }: Nav
             )}
           </span>
 
-          {/* Command Palette Trigger (Desktop) */}
+          {/* Command Palette Trigger (Mobile icon + Desktop pill) */}
           {onOpenCommandPalette && (
             <button
               type="button"
               onClick={onOpenCommandPalette}
-              className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-border bg-surface/70 text-[11px] font-semibold text-muted hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-              title="Buka Command Palette (Ctrl+K)"
+              className="inline-flex items-center gap-1.5 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl border border-border bg-surface/70 text-[11px] font-semibold text-muted hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5 transition-colors active:scale-95"
+              title="Buka Command Palette & Pencarian Cepat (Ctrl+K)"
               aria-label="Buka Command Palette"
             >
               <Command className="w-3.5 h-3.5" />
-              <kbd className="font-mono text-[10px]">Ctrl K</kbd>
+              <kbd className="hidden lg:inline font-mono text-[10px]">Ctrl K</kbd>
             </button>
           )}
 

@@ -25,6 +25,8 @@ import {
   Calendar,
   ListOrdered,
   Lightbulb,
+  Copy,
+  Check,
 } from "lucide-react";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useDataStore } from "@/stores/use-data-store";
@@ -79,6 +81,18 @@ export function AIDrawer() {
 
   // State popover ringkasan data sesi aktif
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
+  const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
+
+  const handleCopyMessage = async (id: string, content: string) => {
+    try {
+      await navigator.clipboard.writeText(content);
+      triggerHaptic("light");
+      setCopiedMsgId(id);
+      setTimeout(() => setCopiedMsgId((prev) => (prev === id ? null : prev)), 1800);
+    } catch {
+      // Clipboard API tidak tersedia
+    }
+  };
 
   // Multi-step thinking rotation
   const [thinkingStep, setThinkingStep] = useState(0);
@@ -669,14 +683,37 @@ export function AIDrawer() {
                         )}
                         <FormattedMessage content={msg.content} isUser={msg.role === "user"} />
                       </div>
-                      <span
-                        className={`flex items-center gap-1 text-[10px] text-muted px-1 ${
-                          msg.role === "user" ? "justify-end" : "justify-start"
+                      <div
+                        className={`flex items-center gap-2 text-[10px] text-muted px-1 ${
+                          msg.role === "user" ? "justify-end" : "justify-between"
                         }`}
                       >
-                        <Clock className="w-2.5 h-2.5" />
-                        {formatClock(msg.createdAt)}
-                      </span>
+                        <span className="flex items-center gap-1">
+                          <Clock className="w-2.5 h-2.5" />
+                          {formatClock(msg.createdAt)}
+                        </span>
+                        {msg.role === "assistant" && msg.content.trim().length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => handleCopyMessage(msg.id, msg.content)}
+                            className="inline-flex items-center gap-1 text-[10px] text-muted hover:text-foreground transition-colors"
+                            title="Salin jawaban Fio"
+                            aria-label="Salin jawaban Fio"
+                          >
+                            {copiedMsgId === msg.id ? (
+                              <>
+                                <Check className="w-3 h-3 text-[#37B98F]" />
+                                <span className="text-[#37B98F] font-semibold">Disalin</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3 h-3" />
+                                <span>Salin</span>
+                              </>
+                            )}
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </motion.div>
                 );

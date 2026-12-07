@@ -80,11 +80,21 @@ Instruksi Tambahan: Mahasiswa sedang membuka dan mempelajari dokumen di atas. Ka
       : "";
 
     const canMutate = Boolean(uid && adminDb);
-    const nowWib = new Date().toLocaleString("id-ID", {
+    const nowDate = new Date();
+    const nowWibDate = nowDate.toLocaleDateString("id-ID", {
       timeZone: "Asia/Jakarta",
-      dateStyle: "full",
-      timeStyle: "short",
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
     });
+    const nowWibTime = nowDate.toLocaleTimeString("id-ID", {
+      timeZone: "Asia/Jakarta",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
+    const nowWib = `${nowWibDate}, pukul ${nowWibTime} WIB`;
 
     const crudInstructions = canMutate
       ? `
