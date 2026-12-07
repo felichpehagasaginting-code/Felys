@@ -35,15 +35,38 @@ function saveCachedName(name: string | null) {
   } catch {}
 }
 
+const LOCAL_OWNER_KEY = "felys_local_owner_uid";
+
+function getLocalOwnerUid(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return localStorage.getItem(LOCAL_OWNER_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function setLocalOwnerUid(uid: string | null) {
+  if (typeof window === "undefined") return;
+  try {
+    if (uid) localStorage.setItem(LOCAL_OWNER_KEY, uid);
+    else localStorage.removeItem(LOCAL_OWNER_KEY);
+  } catch {}
+}
+
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   isLoading: true,
   cachedDisplayName: loadCachedName(),
   setUser: (user) => {
     const first = user?.displayName?.split(" ")[0] || null;
-    if (first) {
+    if (user && first) {
       saveCachedName(first);
       set({ user, isLoading: false, cachedDisplayName: first });
+    } else if (!user) {
+      // Jangan tampilkan nama akun lama saat belum login
+      saveCachedName(null);
+      set({ user: null, isLoading: false, cachedDisplayName: null });
     } else {
       set({ user, isLoading: false });
     }
@@ -57,6 +80,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       await fbSignOut(auth);
       await clearSession().catch(() => {});
       saveCachedName(null);
+      setLocalOwnerUid(null);
       set({ user: null, cachedDisplayName: null });
 
       // Clean all in-memory stores and local storage to prevent data leakage between users
@@ -74,11 +98,27 @@ let activeSyncUnsubscribe: (() => void) | null = null;
 // Initialize global auth listener with comprehensive Firestore synchronization
 if (typeof window !== "undefined") {
   onAuthStateChanged(auth, async (currentUser) => {
+    // Cek sebelum setUser(null) menghapus felys_display_name, supaya cache akun lama
+    // (sebelum felys_local_owner_uid diperkenalkan) tetap terdeteksi dan dibersihkan.
+    const hadAuthCache = Boolean(
+      activeSyncUnsubscribe || getLocalOwnerUid() || loadCachedName()
+    );
     useAuthStore.getState().setUser(currentUser);
 
     if (currentUser) {
+      const prevOwner = getLocalOwnerUid();
+      if (prevOwner && prevOwner !== currentUser.uid) {
+        // Beralih ke akun berbeda: bersihkan cache akun lama sebelum migrasi/sync
+        useDataStore.getState().resetDataStore();
+        useAIStore.getState().resetAIStore();
+        usePomodoroStore.getState().resetPomodoroStore();
+      }
+
       // 1. Migrate any guest data created before login into this Google account in Firestore
-      await FirestoreService.migrateLocalGuestData(currentUser.uid);
+      if (!prevOwner) {
+        await FirestoreService.migrateLocalGuestData(currentUser.uid);
+      }
+      setLocalOwnerUid(currentUser.uid);
 
       // 2. Sync profile document /users/{userId}
       await FirestoreService.syncUserProfile(currentUser.uid, {
@@ -108,16 +148,20 @@ if (typeof window !== "undefined") {
       // 5. Trigger background user summary metrics update for Firebase Console admin visibility
       fetch("/api/user/sync-stats", { method: "POST" }).catch(() => {});
     } else {
-      // User is logged out: teardown active sync listeners
+      // User tidak login / sesi berakhir: teardown listener aktif
       if (activeSyncUnsubscribe) {
         activeSyncUnsubscribe();
         activeSyncUnsubscribe = null;
-        // Hanya bersihkan memory & cache jika sebelumnya ada sesi cloud aktif (transisi logout)
+      }
+      if (hadAuthCache) {
+        // Cegah kebocoran data akun lama ke mode pratinjau (belum login)
+        setLocalOwnerUid(null);
+        saveCachedName(null);
         useDataStore.getState().resetDataStore();
         useAIStore.getState().resetAIStore();
         usePomodoroStore.getState().resetPomodoroStore();
       }
-      // Jika pengunjung mode tamu (belum login), data lokal di localStorage tetap dipertahankan
+      // Jika murni pengunjung mode tamu (tidak ada bekas pemilik akun), data tamu lokal tetap aman
     }
   });
 }
