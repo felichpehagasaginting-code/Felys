@@ -1,9 +1,11 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { streamText } from "ai";
+import { adminDb } from "@/lib/firebase/admin";
 import { getVerifiedUid } from "@/lib/firebase/auth-helpers";
 import { checkAiQuota, truncateDocText } from "@/server/services/ai-usage.service";
 import { RateLimiterService } from "@/server/services/rate-limiter.service";
 import { AIContextService } from "@/server/services/ai-context.service";
+import { createFioCrudTools } from "@/server/services/fio-tools.service";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -43,7 +45,13 @@ export async function POST(req: Request) {
         if (!q.allowed) {
           return new Response(
             `Hai! Kamu sudah mencapai batas maksimal 50 pertanyaan AI untuk hari ini. Silakan coba lagi besok ya!`,
-            { status: 429, headers: { "Content-Type": "text/plain; charset=utf-8", "X-RateLimit-Remaining": "0" } }
+            {
+              status: 429,
+              headers: {
+                "Content-Type": "text/plain; charset=utf-8",
+                "X-RateLimit-Remaining": "0",
+              },
+            }
           );
         }
         remaining = q.remaining;
@@ -54,7 +62,6 @@ export async function POST(req: Request) {
 
     const { messages, context } = await req.json();
 
-    // Check all possible environment variable names for Gemini in production
     const apiKey =
       process.env.GEMINI_API_KEY ||
       process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
@@ -62,7 +69,6 @@ export async function POST(req: Request) {
       process.env.NEXT_PUBLIC_GEMINI_API_KEY ||
       "";
 
-    // Construct rich & isolated context summary for system prompt via AIContextService
     const userRealtimeContext = AIContextService.formatRealtimeContext(context);
 
     const pdfContext = context?.lectureDocText
@@ -70,20 +76,41 @@ export async function POST(req: Request) {
 --- DOKUMEN / SLIDE MATERI KULIAH AKTIF ("${context.lectureDocName || "Dokumen Materi"}") ---
 ${truncateDocText(String(context.lectureDocText), 8000)}
 --- AKHIR ISI DOKUMEN ---
-Instruksi Tambahan: Mahasiswa sedang membuka dan mempelajari dokumen di atas. Kamu memiliki akses PENUH ke seluruh isi teks dokumen tersebut. Jawab pertanyaan, buatkan rangkuman, kuis kilat, atau jelaskan konsep secara spesifik mengacu pada data/isi dokumen di atas.`
+Instruksi Tambahan: Mahasiswa sedang membuka dan mempelajari dokumen di atas. Kamu memiliki akses PENUH ke seluruh isi teks dokumen tersebut.`
       : "";
+
+    const canMutate = Boolean(uid && adminDb);
+    const nowWib = new Date().toLocaleString("id-ID", {
+      timeZone: "Asia/Jakarta",
+      dateStyle: "full",
+      timeStyle: "short",
+    });
+
+    const crudInstructions = canMutate
+      ? `
+KEMAMPUAN EKSEKUSI CRUD (TOOL CALLING AKTIF):
+- Kamu MEMILIKI akses tool langsung untuk membaca, membuat, mengubah, dan menghapus data user di Felys: rekening/saldo (adjust_account_balance, transfer_between_accounts, create_account, delete_account), transaksi (create_transaction, update_transaction, delete_transaction, list_recent_transactions), budget (set_budget_limit), tabungan (manage_savings_goal), utang (manage_debt), tagihan rutin (manage_recurring_bill), tugas kuliah (create_task, update_task, delete_task, list_tasks), mata kuliah (manage_course), dan D-Day (set_dday_event).
+- Jika user meminta mengubah saldo, mencatat/edit transaksi, transfer, menambah/menyelesaikan tugas, mengatur budget, dll., LANGSUNG panggil tool yang sesuai. JANGAN pernah berpura-pura sudah mengubah data tanpa benar-benar memanggil tool!
+- KHUSUS AKSI HAPUS (delete_account, delete_transaction, delete_task, atau action="delete"): pastikan user sudah mengonfirmasi 1x di percakapan sebelum mengirim confirmed=true. Jika belum dikonfirmasi, tanya konfirmasi singkat terlebih dahulu.
+- Jika tool mengembalikan hasil ambigu (candidates) atau error, jelaskan dengan ramah dan minta klarifikasi singkat.
+- Setelah tool berhasil, beri konfirmasi ringkas & jelas apa yang berubah (misal saldo lama → saldo baru), dan ingatkan bahwa perubahan otomatis tersinkron ke semua perangkat.
+`
+      : `
+MODE TAMU (CRUD NONAKTIF):
+- User belum login akun cloud. Jika user memintamu mengubah saldo, mencatat transaksi, atau menambah/menghapus data, jelaskan dengan ramah bahwa user perlu masuk akun Felys terlebih dahulu agar Fio bisa langsung mengeksekusi perubahan dan menyimpannya ke cloud.
+`;
 
     const systemPrompt = `
 Kamu adalah "Fio", asisten pribadi cerdas, suportif, dan ramah di aplikasi Felys untuk mahasiswa.
 Felys menggabungkan manajemen beban akademik dan pencatatan keuangan mahasiswa dalam satu ekosistem terpadu.
+Waktu sekarang (WIB): ${nowWib} (ISO: ${new Date().toISOString()}).
 
 Gaya Komunikasi & Persona:
 - Ramah, empatis, pintar, dan menggunakan bahasa Indonesia santai yang bersahabat ("kamu", bukan "Anda").
-- Berikan respon yang kontekstual, cerdas, kreatif, dan spesifik sesuai pertanyaan dan data mahasiswa di bawah.
 - Ringkas, to-the-point, dan actionable (maksimal 2-3 paragraf pendek).
-- Selalu hubungkan saran akademik dengan kondisi keuangan jika relevan (misal: saat minggu deadline padat, ingatkan untuk menjaga fisik tanpa boros jajan pesan-antar makanan).
-- Jawaban kamu HARUS mengacu pada data mahasiswa yang sedang aktif login di bawah ini.
-
+- Selalu hubungkan saran akademik dengan kondisi keuangan jika relevan.
+- Jawaban kamu HARUS mengacu pada data mahasiswa yang sedang aktif di bawah ini.
+${crudInstructions}
 DATA REAL-TIME MAHASISWA SAAT INI (ISOLATED SESSION):
 ${userRealtimeContext}
 ${pdfContext}
@@ -94,21 +121,24 @@ ${pdfContext}
       console.warn("GEMINI_API_KEY is not configured in environment variables.");
       return new Response(
         `Hai! Fio di sini. Saat ini API Key Gemini belum terpasang di environment production (Vercel/Hosting). Berdasarkan datamu, prioritaskan tugas dengan urgensi tertinggi dan jaga sisa budget kamu ya!`,
-        { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8", "X-RateLimit-Remaining": String(remaining) } }
+        {
+          status: 200,
+          headers: {
+            "Content-Type": "text/plain; charset=utf-8",
+            "X-RateLimit-Remaining": String(remaining),
+          },
+        }
       );
     }
 
     const google = createGoogleGenerativeAI({ apiKey });
-
-    // Multi-model resilience fallback: 2.5-flash -> 2.0-flash -> 1.5-flash.
-    // Streaming: chunk langsung dikirim ke client; kalau model gagal SEBELUM
-    // ada chunk yang keluar, model berikutnya dicoba.
     const modelsToTry = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
     const encoder = new TextEncoder();
 
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
         let emitted = false;
+        const completedMutations: string[] = [];
 
         const emit = (text: string) => {
           if (!text) return;
@@ -116,12 +146,20 @@ ${pdfContext}
           controller.enqueue(encoder.encode(text));
         };
 
+        const tools =
+          uid && adminDb
+            ? createFioCrudTools(adminDb, uid, (summary) => {
+                completedMutations.push(summary);
+              })
+            : undefined;
+
         for (const modelName of modelsToTry) {
           try {
             const result = streamText({
               model: google(modelName),
               system: systemPrompt,
               messages,
+              ...(tools ? { tools, maxSteps: 5 } : {}),
             });
 
             for await (const chunk of result.textStream) {
@@ -132,10 +170,31 @@ ${pdfContext}
               controller.close();
               return;
             }
-          } catch (err: any) {
-            console.warn(`Model ${modelName} failed, trying fallback. Error:`, err?.message || err);
+
+            // Jika tool sudah mengeksekusi mutasi tapi model tidak mengirim teks penutup,
+            // langsung emit ringkasan deterministik & JANGAN fallback (cegah eksekusi ganda).
+            if (completedMutations.length > 0) {
+              emit(
+                `Beres! Perubahan berikut sudah Fio simpan ke akunmu (otomatis tersinkron ke semua perangkat):\n\n${completedMutations
+                  .map((m) => `• ${m}`)
+                  .join("\n")}`
+              );
+              controller.close();
+              return;
+            }
+          } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : String(err);
+            console.warn(`Model ${modelName} failed, trying fallback. Error:`, msg);
             if (emitted) {
-              // Sebagian jawaban sudah terkirim; jangan campur dengan model lain.
+              controller.close();
+              return;
+            }
+            if (completedMutations.length > 0) {
+              emit(
+                `Perubahan berikut sudah berhasil Fio simpan:\n\n${completedMutations
+                  .map((m) => `• ${m}`)
+                  .join("\n")}`
+              );
               controller.close();
               return;
             }
@@ -160,7 +219,7 @@ ${pdfContext}
         "X-RateLimit-Remaining": String(remaining),
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("AI Chat API Error:", error);
     return new Response(
       `Hai! Fio siap bantu kamu mengatur tugas kuliah dan pengeluaran bulan ini. Silakan periksa kembali koneksi atau API Key Gemini kamu.`,

@@ -187,7 +187,7 @@ function parseAsTask(
   const estimatedHours = hourMatch ? parseInt(hourMatch[1]) : 3;
 
   // 5. Match Course
-  let matchedCourse = courses.find((c) => lower.includes(c.name.toLowerCase()));
+  const matchedCourse = courses.find((c) => lower.includes(c.name.toLowerCase()));
 
   // 6. Clean Title
   let cleanTitle = text

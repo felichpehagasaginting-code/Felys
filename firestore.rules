@@ -8,6 +8,12 @@ service cloud.firestore {
     function isValidAmount(a) {
       return a is number && a > 0 && a <= 1000000000;
     }
+    function isNonNegAmount(a) {
+      return a is number && a >= 0 && a <= 100000000000;
+    }
+    function isShortString(s, maxLen) {
+      return s is string && s.size() >= 1 && s.size() <= maxLen;
+    }
 
     match /users/{userId} {
       allow read, write: if isOwner(userId);
@@ -15,29 +21,33 @@ service cloud.firestore {
       match /courses/{courseId} {
         allow read: if isOwner(userId);
         allow create, update: if isOwner(userId)
-          && request.resource.data.name is string
-          && request.resource.data.name.size() >= 1
-          && request.resource.data.name.size() <= 200;
+          && isShortString(request.resource.data.name, 200);
         allow delete: if isOwner(userId);
       }
 
       match /tasks/{taskId} {
         allow read: if isOwner(userId);
         allow create, update: if isOwner(userId)
-          && request.resource.data.title is string
-          && request.resource.data.title.size() >= 1
+          && isShortString(request.resource.data.title, 300)
           && request.resource.data.priority in ["low", "medium", "high"]
           && request.resource.data.status in ["todo", "in_progress", "done"]
           && (!("urgencyScore" in request.resource.data) || (request.resource.data.urgencyScore is number && request.resource.data.urgencyScore >= 0 && request.resource.data.urgencyScore <= 100));
         allow delete: if isOwner(userId);
 
         match /subtasks/{subtaskId} {
-          allow read, write: if isOwner(userId);
+          allow read: if isOwner(userId);
+          allow create, update: if isOwner(userId)
+            && isShortString(request.resource.data.title, 300)
+            && request.resource.data.isDone is bool;
+          allow delete: if isOwner(userId);
         }
       }
 
       match /categories/{categoryId} {
-        allow read, write: if isOwner(userId);
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isShortString(request.resource.data.name, 100);
+        allow delete: if isOwner(userId);
       }
 
       match /transactions/{transactionId} {
@@ -52,16 +62,14 @@ service cloud.firestore {
       match /budgets/{budgetId} {
         allow read: if isOwner(userId);
         allow create, update: if isOwner(userId)
-          && request.resource.data.monthlyLimit is number
-          && request.resource.data.monthlyLimit >= 0;
+          && isNonNegAmount(request.resource.data.monthlyLimit);
         allow delete: if isOwner(userId);
       }
 
       match /accounts/{accountId} {
         allow read: if isOwner(userId);
         allow create, update: if isOwner(userId)
-          && request.resource.data.currentBalance is number
-          && request.resource.data.currentBalance >= 0;
+          && isNonNegAmount(request.resource.data.currentBalance);
         allow delete: if isOwner(userId);
       }
 
@@ -72,15 +80,28 @@ service cloud.firestore {
       }
 
       match /savings_goals/{goalId} {
-        allow read, write: if isOwner(userId);
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isShortString(request.resource.data.title, 200)
+          && isValidAmount(request.resource.data.targetAmount)
+          && isNonNegAmount(request.resource.data.currentAmount);
+        allow delete: if isOwner(userId);
       }
 
       match /recurring_bills/{billId} {
-        allow read, write: if isOwner(userId);
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isShortString(request.resource.data.name, 200)
+          && isValidAmount(request.resource.data.amount);
+        allow delete: if isOwner(userId);
       }
 
       match /debts/{debtId} {
-        allow read, write: if isOwner(userId);
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isShortString(request.resource.data.friendName, 150)
+          && isValidAmount(request.resource.data.amount);
+        allow delete: if isOwner(userId);
       }
 
       match /ai_insights/{insightId} {
@@ -93,7 +114,10 @@ service cloud.firestore {
       }
 
       match /push_subscriptions/{subId} {
-        allow read, write: if isOwner(userId);
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isShortString(request.resource.data.endpoint, 1000);
+        allow delete: if isOwner(userId);
       }
 
       match /integrations/{integrationId} {
@@ -101,15 +125,26 @@ service cloud.firestore {
       }
 
       match /pomodoro_sessions/{sessionId} {
-        allow read, write: if isOwner(userId);
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && (!("durationMinutes" in request.resource.data) || (request.resource.data.durationMinutes is number && request.resource.data.durationMinutes > 0 && request.resource.data.durationMinutes <= 360));
+        allow delete: if isOwner(userId);
       }
 
       match /ai_messages/{messageId} {
-        allow read, write: if isOwner(userId);
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && request.resource.data.role in ["user", "assistant"]
+          && request.resource.data.content is string
+          && request.resource.data.content.size() <= 20000;
+        allow delete: if isOwner(userId);
       }
 
       match /notes/{noteId} {
-        allow read, write: if isOwner(userId);
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && (!("content" in request.resource.data) || (request.resource.data.content is string && request.resource.data.content.size() <= 50000));
+        allow delete: if isOwner(userId);
       }
     }
   }

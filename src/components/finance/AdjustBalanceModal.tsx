@@ -8,6 +8,7 @@ import { useDataStore } from "@/stores/use-data-store";
 import { AccountProviderLogo } from "./AccountProviderLogo";
 import { formatCurrencyIDR } from "@/lib/utils";
 import { triggerHaptic } from "@/lib/haptics";
+import { getUserFriendlyError } from "@/lib/error-messages";
 import { Check, Edit3, ArrowRight, Sparkles, ShieldCheck, Lightbulb } from "lucide-react";
 import { toast } from "sonner";
 
@@ -20,6 +21,7 @@ interface AdjustBalanceModalProps {
 export function AdjustBalanceModal({ isOpen, onClose, account }: AdjustBalanceModalProps) {
   const { adjustAccountBalance } = useDataStore();
   const [newBalanceInput, setNewBalanceInput] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (account) {
@@ -35,11 +37,20 @@ export function AdjustBalanceModal({ isOpen, onClose, account }: AdjustBalanceMo
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+    setIsSubmitting(true);
     triggerHaptic("medium");
 
-    await adjustAccountBalance(account.id, targetBal);
-    toast.success(`Saldo ${account.name} berhasil disesuaikan menjadi ${formatCurrencyIDR(targetBal)}!`);
-    onClose();
+    try {
+      await adjustAccountBalance(account.id, targetBal);
+      toast.success(`Saldo ${account.name} berhasil disesuaikan menjadi ${formatCurrencyIDR(targetBal)}!`);
+      onClose();
+    } catch (err) {
+      const friendly = getUserFriendlyError(err, "menyesuaikan saldo");
+      toast.error(friendly.title, { description: friendly.description });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -80,7 +91,7 @@ export function AdjustBalanceModal({ isOpen, onClose, account }: AdjustBalanceMo
                 type="number"
                 required
                 min="0"
-                step="1000"
+                step="any"
                 value={newBalanceInput}
                 onChange={(e) => setNewBalanceInput(e.target.value)}
                 placeholder="Contoh: 1500000"
@@ -124,6 +135,8 @@ export function AdjustBalanceModal({ isOpen, onClose, account }: AdjustBalanceMo
             <Button
               type="submit"
               variant="finance"
+              isLoading={isSubmitting}
+              loadingText="Menyimpan..."
               className="flex-1 rounded-2xl font-bold flex items-center justify-center gap-1.5"
             >
               <Check className="w-4 h-4" />

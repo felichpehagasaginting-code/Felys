@@ -17,8 +17,17 @@ export const transactionSchema = z.object({
 
 export const adjustBalanceSchema = z.object({
   accountId: z.string().min(1).max(100),
-  newBalance: z.number().int().min(0).max(100_000_000_000),
-  reason: z.string().min(3).max(300),
+  newBalance: z.number().min(0).max(100_000_000_000),
+  reason: z.string().min(1).max(300).optional().default("Rekonsiliasi saldo langsung"),
+  idempotencyKey: z.string().min(4).max(120).optional(),
+  accountSnapshot: z
+    .object({
+      name: z.string().min(1).max(120),
+      provider: z.string().min(1).max(50),
+      color: z.string().max(30).optional(),
+      accountNumber: z.string().max(50).optional(),
+    })
+    .optional(),
 });
 
 export const transferSchema = z.object({

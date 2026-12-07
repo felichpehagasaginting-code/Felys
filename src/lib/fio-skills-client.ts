@@ -60,11 +60,25 @@ export function detectCategoryId(text: string, categories: Category[]): string |
 }
 
 /**
- * Deteksi intent skill dari pesan user. Return null bila tidak cocok
- * (drawer lanjut ke LLM chat biasa).
+ * Deteksi intent skill read-only dari pesan user. Return null bila tidak cocok
+ * atau bila pesan merupakan perintah CRUD (supaya diteruskan ke Fio AI tool calling).
  */
 export function detectSkillIntent(text: string, categories: Category[] = []): SkillIntent | null {
   const lower = text.toLowerCase();
+
+  // Perintah aksi CRUD WAJIB diteruskan ke /api/ai/chat (tool calling),
+  // jangan dicegat oleh skill read-only seperti can-i-spend.
+  const crudActionRegex =
+    /\b(catat|tambah|tambahkan|buat|buatkan|ubah|edit|ganti|update|hapus|delete|pindah|pindahkan|transfer|set|atur|selesaikan|centang|tandai|lunas|lunasi|topup|top-up|sesuaikan|rekonsiliasi|masukkan|input|setor|nabung)\b/i;
+  if (crudActionRegex.test(lower)) {
+    // Pengecualian eksplisit untuk tombol shortcut skill bawaan:
+    // "Fio, buatkan rencana cicil tugas" dan "Fio, simulasi hemat 50% jajan"
+    const isBuiltInPlanPrompt = /rencana\s+cicil\s+tugas/.test(lower);
+    const isBuiltInSimPrompt = /simulasi\s+hemat/.test(lower);
+    if (!isBuiltInPlanPrompt && !isBuiltInSimPrompt) {
+      return null;
+    }
+  }
 
   const spendKw = ["boleh", "bisa", "jajan", "nongkrong", "kopi", "beli", "belanja", "spend", "pakai uang", "pake uang"];
   const planKw = ["rencana", "cicil", "jadwal", "plan", "bagi waktu", "atur belajar", "schedule"];

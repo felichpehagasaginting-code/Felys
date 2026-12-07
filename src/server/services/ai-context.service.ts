@@ -31,6 +31,7 @@ export interface UserAIContextPayload {
     totalSubtasks?: number;
   }[];
   accounts?: {
+    id?: string;
     name: string;
     provider: string;
     currentBalance: number;

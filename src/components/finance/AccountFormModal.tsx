@@ -3,10 +3,12 @@
 import React, { useState, useEffect } from "react";
 import { Modal, ModalContent } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { FinancialAccount, AccountProvider } from "@/types/finance";
 import { useDataStore } from "@/stores/use-data-store";
 import { AccountProviderLogo } from "./AccountProviderLogo";
 import { triggerHaptic } from "@/lib/haptics";
+import { getUserFriendlyError } from "@/lib/error-messages";
 import { Plus, Check, Trash2, Building2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -38,6 +40,8 @@ export function AccountFormModal({ isOpen, onClose, editAccount }: AccountFormMo
   const [name, setName] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
   const [currentBalance, setCurrentBalance] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isConfirmDeleteOpen, setIsConfirmDeleteOpen] = useState(false);
 
   useEffect(() => {
     if (editAccount) {
@@ -66,47 +70,58 @@ export function AccountFormModal({ isOpen, onClose, editAccount }: AccountFormMo
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || isSubmitting) return;
 
+    setIsSubmitting(true);
     triggerHaptic("medium");
     const item = PROVIDERS.find((x) => x.id === provider);
     const color = item?.defaultColor || "#7C5CFA";
     const balanceNum = Number(currentBalance) || 0;
 
-    if (editAccount) {
-      await updateAccount(editAccount.id, {
-        name: name.trim(),
-        provider,
-        accountNumber: accountNumber.trim() || undefined,
-        currentBalance: balanceNum,
-        color,
-      });
-      toast.success(`Akun "${name}" berhasil diperbarui!`);
-    } else {
-      await addAccount({
-        name: name.trim(),
-        provider,
-        accountNumber: accountNumber.trim() || undefined,
-        currentBalance: balanceNum,
-        color,
-      });
-      toast.success(`Akun "${name}" berhasil ditambahkan!`);
+    try {
+      if (editAccount) {
+        await updateAccount(editAccount.id, {
+          name: name.trim(),
+          provider,
+          accountNumber: accountNumber.trim() || undefined,
+          currentBalance: balanceNum,
+          color,
+        });
+        toast.success(`Akun "${name}" berhasil diperbarui!`);
+      } else {
+        await addAccount({
+          name: name.trim(),
+          provider,
+          accountNumber: accountNumber.trim() || undefined,
+          currentBalance: balanceNum,
+          color,
+        });
+        toast.success(`Akun "${name}" berhasil ditambahkan!`);
+      }
+      onClose();
+    } catch (err) {
+      const friendly = getUserFriendlyError(err, "menyimpan akun keuangan");
+      toast.error(friendly.title, { description: friendly.description });
+    } finally {
+      setIsSubmitting(false);
     }
-
-    onClose();
   };
 
-  const handleDelete = async () => {
+  const handleConfirmDelete = async () => {
     if (!editAccount) return;
-    if (confirm(`Hapus rekening "${editAccount.name}"?`)) {
-      triggerHaptic("medium");
+    triggerHaptic("medium");
+    try {
       await deleteAccount(editAccount.id);
       toast.success("Rekening berhasil dihapus.");
       onClose();
+    } catch (err) {
+      const friendly = getUserFriendlyError(err, "menghapus rekening");
+      toast.error(friendly.title, { description: friendly.description });
     }
   };
 
   return (
+    <>
     <Modal open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <ModalContent
         title={editAccount ? "Edit Rekening / E-Wallet" : "Tambah Rekening / E-Wallet Baru"}
@@ -184,7 +199,7 @@ export function AccountFormModal({ isOpen, onClose, editAccount }: AccountFormMo
                 <input
                   type="number"
                   min="0"
-                  step="1000"
+                  step="any"
                   value={currentBalance}
                   onChange={(e) => setCurrentBalance(e.target.value)}
                   placeholder="0"
@@ -200,7 +215,8 @@ export function AccountFormModal({ isOpen, onClose, editAccount }: AccountFormMo
               <Button
                 type="button"
                 variant="danger"
-                onClick={handleDelete}
+                onClick={() => setIsConfirmDeleteOpen(true)}
+                disabled={isSubmitting}
                 className="rounded-2xl px-3"
                 title="Hapus Akun"
               >
@@ -211,6 +227,7 @@ export function AccountFormModal({ isOpen, onClose, editAccount }: AccountFormMo
               type="button"
               variant="secondary"
               onClick={onClose}
+              disabled={isSubmitting}
               className="flex-1 rounded-2xl"
             >
               Batal
@@ -218,6 +235,8 @@ export function AccountFormModal({ isOpen, onClose, editAccount }: AccountFormMo
             <Button
               type="submit"
               variant="finance"
+              isLoading={isSubmitting}
+              loadingText="Menyimpan..."
               className="flex-1 rounded-2xl font-bold flex items-center justify-center gap-1.5 shadow-xs"
             >
               <Check className="w-4 h-4" />
@@ -227,5 +246,15 @@ export function AccountFormModal({ isOpen, onClose, editAccount }: AccountFormMo
         </form>
       </ModalContent>
     </Modal>
+
+    <ConfirmDialog
+      isOpen={isConfirmDeleteOpen}
+      onClose={() => setIsConfirmDeleteOpen(false)}
+      onConfirm={handleConfirmDelete}
+      title="Hapus Rekening?"
+      description={`Rekening "${editAccount?.name || ""}" akan dihapus dari daftar penyimpananmu.`}
+      confirmText="Ya, Hapus"
+    />
+    </>
   );
 }

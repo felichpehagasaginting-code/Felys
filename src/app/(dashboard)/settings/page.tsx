@@ -37,6 +37,7 @@ import { PushNotificationClient } from "@/lib/push-notification-client";
 import { GoogleCalendarClient, GoogleCalendarIntegrationInfo } from "@/lib/google-calendar-client";
 import { toast } from "sonner";
 import { SystemHealthCard } from "@/components/settings/SystemHealthCard";
+import { DataPortabilityCard } from "@/components/settings/DataPortabilityCard";
 
 export default function SettingsPage() {
   const { activeMode, setActiveMode } = useModeStore();
@@ -707,7 +708,7 @@ export default function SettingsPage() {
         <div className="p-6 rounded-3xl bg-surface border border-border shadow-soft space-y-3">
           <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
             <Layers className="w-4 h-4 text-accent" />
-            <span>Mode Default Saat Buka Aplikasi ("Last Open")</span>
+            <span>Mode Default Saat Buka Aplikasi (&ldquo;Last Open&rdquo;)</span>
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button
@@ -746,31 +747,8 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        {/* Data Ownership & Backup */}
-        <div className="p-6 rounded-3xl bg-surface border border-border shadow-soft space-y-3">
-          <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-            <Download className="w-4 h-4 text-accent" />
-            <span>Data & Backup</span>
-          </h3>
-          <p className="text-xs text-muted leading-relaxed">
-            Unduh seluruh tugas, transaksi, budget, tabungan, dan catatan kamu
-            sebagai file JSON. Data milik kamu, tanpa lock-in.
-          </p>
-          <Button
-            onClick={handleExportData}
-            disabled={exportLoading || !user}
-            variant="secondary"
-            className="w-full sm:w-auto"
-          >
-            <Download className={`w-4 h-4 ${exportLoading ? "animate-pulse" : ""}`} />
-            <span>{exportLoading ? "Menyiapkan backup..." : "Unduh Backup Data (JSON)"}</span>
-          </Button>
-          {!user && (
-            <p className="text-[11px] text-muted">
-              Masuk akun dulu untuk mengunduh data yang tersimpan di cloud.
-            </p>
-          )}
-        </div>
+        {/* Data Ownership, Backup Restore & CSV Import */}
+        <DataPortabilityCard />
 
         {/* AI Persona Info */}
         <div className="p-6 rounded-3xl bg-gradient-to-r from-[#EDE5FF]/60 to-[#E0FBF2]/60 dark:from-[#252033] dark:to-[#1B2924] border border-[#B69CFF]/30 shadow-soft space-y-2">

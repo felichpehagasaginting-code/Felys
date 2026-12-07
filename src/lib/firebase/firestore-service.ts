@@ -16,6 +16,7 @@ import {
 import { db } from "./client";
 import { Course, Task, DDayEvent } from "@/types/academic";
 import { Category, Transaction, SavingsGoal, RecurringBill, FriendDebt, FinancialAccount } from "@/types/finance";
+import { AccountsRepo } from "@/lib/firebase/repos/accounts.repo";
 import { UserProfile } from "@/types/user";
 import { AIChatMessage } from "@/types/ai";
 
@@ -661,56 +662,23 @@ export class FirestoreService {
 
   // --- FINANCIAL ACCOUNTS (DOMPET & REKENING MULTI-PLATFORM) ---
   public static subscribeAccounts(userId: string, callback: (accounts: FinancialAccount[]) => void) {
-    const ref = collection(db, "users", userId, "accounts");
-    return onSnapshot(
-      ref,
-      (snapshot) => {
-        const list: FinancialAccount[] = snapshot.docs.map((d) => ({
-          ...(d.data() as Omit<FinancialAccount, "id">),
-          id: d.id,
-        }));
-        callback(list);
-      },
-      (error) => console.warn("Accounts listener error:", error)
-    );
+    return AccountsRepo.subscribe(userId, callback);
   }
 
   public static async addAccount(userId: string, account: Omit<FinancialAccount, "id">, customId?: string): Promise<string> {
-    const docId = customId || doc(collection(db, "users", userId, "accounts")).id;
-    const ref = doc(db, "users", userId, "accounts", docId);
-    const payload = cleanFirestoreData({
-      ...account,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    });
-    await setDoc(ref, payload);
-    return docId;
+    return AccountsRepo.add(userId, account, customId);
   }
 
   public static async updateAccount(userId: string, accountId: string, updates: Partial<FinancialAccount>): Promise<void> {
-    const ref = doc(db, "users", userId, "accounts", accountId);
-    const payload = cleanFirestoreData({
-      ...updates,
-      updatedAt: new Date().toISOString(),
-    });
-    await setDoc(ref, payload, { merge: true });
+    return AccountsRepo.update(userId, accountId, updates);
   }
 
   public static async adjustAccountBalance(userId: string, accountId: string, newBalance: number): Promise<void> {
-    const ref = doc(db, "users", userId, "accounts", accountId);
-    await setDoc(
-      ref,
-      cleanFirestoreData({
-        currentBalance: newBalance,
-        updatedAt: new Date().toISOString(),
-      }),
-      { merge: true }
-    );
+    return AccountsRepo.adjustBalance(userId, accountId, newBalance);
   }
 
   public static async deleteAccount(userId: string, accountId: string): Promise<void> {
-    const ref = doc(db, "users", userId, "accounts", accountId);
-    await deleteDoc(ref);
+    return AccountsRepo.remove(userId, accountId);
   }
 
   // --- SCRATCHPAD LECTURE NOTES ---

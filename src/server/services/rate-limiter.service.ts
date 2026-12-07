@@ -61,7 +61,7 @@ function hashKey(value: string): string {
 }
 
 /** Backend memory dipakai untuk test & saat Admin SDK tidak tersedia. */
-function useFirestoreBackend(): boolean {
+function shouldUseFirestoreBackend(): boolean {
   if (process.env.FELYS_RATE_LIMIT_BACKEND === "memory") return false;
   if (process.env.NODE_ENV === "test") return false;
   return adminDb !== null;
@@ -99,7 +99,7 @@ export class RateLimiterService {
     actionKey: string,
     options: RateLimitOptions = { windowMs: 60_000, maxRequests: 10 }
   ): Promise<RateLimitResult> {
-    if (useFirestoreBackend()) {
+    if (shouldUseFirestoreBackend()) {
       try {
         return await this.checkFirestore(identifier, actionKey, options);
       } catch (err) {

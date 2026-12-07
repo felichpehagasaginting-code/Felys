@@ -23,7 +23,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
 
     try {
       const saved = localStorage.getItem(STORAGE_KEY) as ThemeMode | null;
-      let effectiveTheme: ThemeMode = saved || "light";
+      const effectiveTheme: ThemeMode = saved || "light";
 
       // If user hasn't explicitly set, check system preference
       let resolved: "light" | "dark" = "light";

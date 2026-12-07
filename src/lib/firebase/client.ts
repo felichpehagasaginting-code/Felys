@@ -79,6 +79,8 @@ try {
     localCache: persistentLocalCache({
       tabManager: persistentMultipleTabManager(),
     }),
+    // Cegah WebChannel stall di iOS Safari / PWA saat berpindah tab atau bangun dari sleep
+    experimentalAutoDetectLongPolling: true,
   });
 } catch {
   firestoreDb = getFirestore(app);

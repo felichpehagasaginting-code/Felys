@@ -147,7 +147,7 @@ export function DynamicIsland() {
           return;
         }
 
-        // @ts-ignore
+        // @ts-expect-error Document Picture-in-Picture API belum ada di lib.dom standar
         const pip = await window.documentPictureInPicture.requestWindow({
           width: 250,
           height: 105,

@@ -47,7 +47,7 @@ export function SwipeableCard({
   const rightIconScale = useTransform(x, [20, threshold, threshold + 50], [0.6, 1, 1.25]);
   const leftIconScale = useTransform(x, [-threshold - 50, -threshold, -20], [1.25, 1, 0.6]);
 
-  const handleDrag = (_: any, info: PanInfo) => {
+  const handleDrag = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
     if (disabled) return;
     const currentX = info.offset.x;
 
@@ -60,7 +60,7 @@ export function SwipeableCard({
     }
   };
 
-  const handleDragEnd = (_: any, info: PanInfo) => {
+  const handleDragEnd = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
     if (disabled) return;
     const currentX = info.offset.x;
     setHasTriggeredThreshold(false);

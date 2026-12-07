@@ -1,6 +1,14 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { generateText } from "ai";
+import { z } from "zod";
 import { RateLimiterService } from "@/server/services/rate-limiter.service";
+
+const breakdownRequestSchema = z.object({
+  taskTitle: z.string().trim().min(1, "Judul tugas diperlukan").max(300),
+  courseName: z.string().max(150).optional(),
+  deadline: z.string().max(80).optional(),
+  estimatedHours: z.coerce.number().min(0.5).max(200).optional(),
+});
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -28,14 +36,18 @@ export async function POST(req: Request) {
       );
     }
 
-    const { taskTitle, courseName, deadline, estimatedHours } = await req.json();
-
-    if (!taskTitle || typeof taskTitle !== "string" || !taskTitle.trim()) {
-      return new Response(JSON.stringify({ error: "Judul tugas diperlukan" }), {
-        status: 400,
-        headers: { "Content-Type": "application/json" },
-      });
+    const rawBody = await req.json().catch(() => null);
+    const parsedBody = breakdownRequestSchema.safeParse(rawBody);
+    if (!parsedBody.success) {
+      return new Response(
+        JSON.stringify({ error: parsedBody.error.issues[0]?.message || "Judul tugas diperlukan" }),
+        {
+          status: 400,
+          headers: { "Content-Type": "application/json" },
+        }
+      );
     }
+    const { taskTitle, courseName, deadline, estimatedHours } = parsedBody.data;
 
     const apiKey =
       process.env.GEMINI_API_KEY ||

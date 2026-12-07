@@ -196,4 +196,66 @@ describe("useDataStore — money write integrity", () => {
     expect(bill.lastPaidDate).toBeTruthy();
     expect(useDataStore.getState().transactions[0].amount).toBe(800000);
   });
+
+  it("adjustAccountBalance posts to /api/finance/accounts/adjust so balance syncs across devices", async () => {
+    useAuthStore.setState({ user: { uid: "u1" } as any });
+    useDataStore.setState({
+      accounts: [
+        {
+          id: "acc_superbank",
+          name: "Superbank",
+          provider: "superbank",
+          color: "#121212",
+          currentBalance: 10000000,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        },
+      ],
+    });
+
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ success: true, data: { balanceAfter: 15558000 } }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+
+    await useDataStore.getState().adjustAccountBalance("acc_superbank", 15558000);
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "/api/finance/accounts/adjust",
+      expect.objectContaining({ method: "POST" })
+    );
+    expect(useDataStore.getState().accounts[0].currentBalance).toBe(15558000);
+  });
+
+  it("adjustAccountBalance rolls back and throws when server rejects", async () => {
+    useAuthStore.setState({ user: { uid: "u1" } as any });
+    useDataStore.setState({
+      accounts: [
+        {
+          id: "acc_superbank",
+          name: "Superbank",
+          provider: "superbank",
+          color: "#121212",
+          currentBalance: 10000000,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        },
+      ],
+    });
+
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({ success: false, error: { message: "Sesi login berakhir." } }),
+        { status: 401, headers: { "Content-Type": "application/json" } }
+      )
+    );
+
+    await expect(
+      useDataStore.getState().adjustAccountBalance("acc_superbank", 15558000)
+    ).rejects.toThrow("Sesi login berakhir.");
+
+    expect(useDataStore.getState().accounts[0].currentBalance).toBe(10000000);
+  });
 });

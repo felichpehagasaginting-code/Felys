@@ -23,35 +23,18 @@ import { FirestoreService, ALL_DEFAULT_CATEGORIES } from "@/lib/firebase/firesto
 import { GoogleCalendarClient } from "@/lib/google-calendar-client";
 import { auth } from "@/lib/firebase/client";
 import { useAuthStore } from "./use-auth-store";
+import {
+  enqueueOfflineMutation,
+  flushOfflineQueue,
+  isLikelyNetworkError,
+} from "@/lib/offline-sync-queue";
 
-function getCurrentUserId(): string | null {
-  return auth.currentUser?.uid || useAuthStore.getState().user?.uid || null;
-}
-
-async function getAuthToken(): Promise<string> {
-  try {
-    return (await auth.currentUser?.getIdToken()) || "";
-  } catch {
-    return "";
-  }
-}
-
-function loadLocal<T>(key: string, fallback: T): T {
-  if (typeof window === "undefined") return fallback;
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function saveLocal(key: string, data: any): void {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(key, JSON.stringify(data));
-  } catch {}
-}
+import {
+  getCurrentUserId,
+  getAuthToken,
+  loadLocal,
+  saveLocal,
+} from "@/stores/slices/store-helpers";
 
 export interface SyncErrorState {
   context: string;
@@ -303,6 +286,15 @@ export const useDataStore = create<DataState>((set, get) => ({
     // 1. Ensure categories are seeded in Firestore if brand new user
     FirestoreService.seedDefaultCategoriesIfEmpty(userId);
 
+    // 1b. Flush antrean mutasi offline (jika ada) & dengarkan event online
+    void flushOfflineQueue(getAuthToken);
+    const onOnlineFlush = () => {
+      void flushOfflineQueue(getAuthToken);
+    };
+    if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+      window.addEventListener("online", onOnlineFlush);
+    }
+
     // 2. Read directly from localStorage to ensure any offline/cached accounts (e.g. Superbank) are immediately synced
     const localAccounts = loadLocal<FinancialAccount[]>("felys_accounts", []);
     const localCourses = loadLocal<Course[]>("felys_courses", []);
@@ -467,6 +459,9 @@ export const useDataStore = create<DataState>((set, get) => ({
       unsubCourses();
       unsubTasks();
       unsubAccounts();
+      if (typeof window !== "undefined" && typeof window.removeEventListener === "function") {
+        window.removeEventListener("online", onOnlineFlush);
+      }
       unsubCategories();
       unsubTransactions();
       unsubBudgets();
@@ -614,7 +609,7 @@ export const useDataStore = create<DataState>((set, get) => ({
   updateTask: async (id, updates) => {
     const userId = getCurrentUserId();
     let updatedTaskObj: Task | undefined;
-    let updatedTasks = get().tasks.map((t) => {
+    const updatedTasks = get().tasks.map((t) => {
       if (t.id === id) {
         const merged = { ...t, ...updates, updatedAt: new Date().toISOString() };
         if (updates.deadline || updates.priority || updates.estimatedHours) {
@@ -790,7 +785,9 @@ export const useDataStore = create<DataState>((set, get) => ({
 
   updateAccount: async (id, updates) => {
     const userId = getCurrentUserId();
-    const nextAccounts = get().accounts.map((a) =>
+    const prevAccounts = get().accounts;
+    const targetAcc = prevAccounts.find((a) => a.id === id);
+    const nextAccounts = prevAccounts.map((a) =>
       a.id === id ? { ...a, ...updates, updatedAt: new Date().toISOString() } : a
     );
     set({ accounts: nextAccounts });
@@ -799,39 +796,145 @@ export const useDataStore = create<DataState>((set, get) => ({
     if (userId) {
       try {
         await FirestoreService.updateAccount(userId, id, updates);
+        // Jika saldo ikut diubah lewat Edit Rekening, commit juga lewat server API atomik
+        // agar kebal terhadap WebChannel stall di iOS Safari/PWA.
+        if (
+          typeof updates.currentBalance === "number" &&
+          targetAcc &&
+          updates.currentBalance !== targetAcc.currentBalance
+        ) {
+          const token = await getAuthToken();
+          const idempotencyKey = `upd_${id}_${Date.now()}`;
+          const payload = {
+            accountId: id,
+            newBalance: updates.currentBalance,
+            reason: "Pembaruan saldo dari edit rekening",
+            idempotencyKey,
+            accountSnapshot: {
+              name: updates.name || targetAcc.name,
+              provider: updates.provider || targetAcc.provider,
+              color: updates.color || targetAcc.color,
+              accountNumber: updates.accountNumber ?? targetAcc.accountNumber,
+            },
+          };
+          const res = await fetch("/api/finance/accounts/adjust", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+            body: JSON.stringify(payload),
+          });
+          if (!res.ok) {
+            const errBody = await res.json().catch(() => null);
+            throw new Error(errBody?.error?.message || "Gagal menyinkronkan saldo ke server.");
+          }
+        }
       } catch (err) {
+        if (isLikelyNetworkError(err) && typeof updates.currentBalance === "number" && targetAcc) {
+          enqueueOfflineMutation({
+            idempotencyKey: `upd_${id}_${Date.now()}`,
+            endpoint: "/api/finance/accounts/adjust",
+            method: "POST",
+            payload: {
+              accountId: id,
+              newBalance: updates.currentBalance,
+              reason: "Pembaruan saldo dari edit rekening (offline)",
+              accountSnapshot: {
+                name: updates.name || targetAcc.name,
+                provider: updates.provider || targetAcc.provider,
+                color: updates.color || targetAcc.color,
+                accountNumber: updates.accountNumber ?? targetAcc.accountNumber,
+              },
+            },
+            context: "updateAccount",
+          });
+          failSync("updateAccount", err);
+          return;
+        }
+        set({ accounts: prevAccounts });
+        saveLocal("felys_accounts", prevAccounts);
         failSync("updateAccount", err);
+        throw err;
       }
     }
   },
 
   adjustAccountBalance: async (id, newBalance) => {
     const userId = getCurrentUserId();
-    const nextAccounts = get().accounts.map((a) =>
+    const prevAccounts = get().accounts;
+    const targetAcc = prevAccounts.find((a) => a.id === id);
+    const nextAccounts = prevAccounts.map((a) =>
       a.id === id ? { ...a, currentBalance: newBalance, updatedAt: new Date().toISOString() } : a
     );
     set({ accounts: nextAccounts });
     saveLocal("felys_accounts", nextAccounts);
 
     if (userId) {
+      const idempotencyKey = `adj_${id}_${Date.now()}`;
+      const payload = {
+        accountId: id,
+        newBalance,
+        reason: "Rekonsiliasi saldo langsung",
+        idempotencyKey,
+        ...(targetAcc
+          ? {
+              accountSnapshot: {
+                name: targetAcc.name,
+                provider: targetAcc.provider,
+                color: targetAcc.color,
+                accountNumber: targetAcc.accountNumber,
+              },
+            }
+          : {}),
+      };
+
       try {
-        await FirestoreService.adjustAccountBalance(userId, id, newBalance);
+        const token = await getAuthToken();
+        const res = await fetch("/api/finance/accounts/adjust", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify(payload),
+        });
+
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => null);
+          throw new Error(errBody?.error?.message || "Gagal menyinkronkan saldo ke server.");
+        }
       } catch (err) {
+        if (isLikelyNetworkError(err)) {
+          enqueueOfflineMutation({
+            idempotencyKey,
+            endpoint: "/api/finance/accounts/adjust",
+            method: "POST",
+            payload,
+            context: "adjustAccountBalance",
+          });
+          failSync("adjustAccountBalance", err);
+          return;
+        }
+        set({ accounts: prevAccounts });
+        saveLocal("felys_accounts", prevAccounts);
         failSync("adjustAccountBalance", err);
+        throw err;
       }
     }
   },
 
   transferBetweenAccounts: async (fromId, toId, amount, note) => {
     const userId = getCurrentUserId();
-    const fromAcc = get().accounts.find((a) => a.id === fromId);
-    const toAcc = get().accounts.find((a) => a.id === toId);
+    const prevAccounts = get().accounts;
+    const fromAcc = prevAccounts.find((a) => a.id === fromId);
+    const toAcc = prevAccounts.find((a) => a.id === toId);
     if (!fromAcc || !toAcc || amount <= 0) return;
 
     const newFromBal = Math.max(0, fromAcc.currentBalance - amount);
     const newToBal = toAcc.currentBalance + amount;
 
-    const nextAccounts = get().accounts.map((a) => {
+    const nextAccounts = prevAccounts.map((a) => {
       if (a.id === fromId) return { ...a, currentBalance: newFromBal, updatedAt: new Date().toISOString() };
       if (a.id === toId) return { ...a, currentBalance: newToBal, updatedAt: new Date().toISOString() };
       return a;
@@ -841,11 +944,38 @@ export const useDataStore = create<DataState>((set, get) => ({
     saveLocal("felys_accounts", nextAccounts);
 
     if (userId) {
+      const idempotencyKey = `trf_${fromId}_${toId}_${Date.now()}`;
+      const payload = { fromId, toId, amount, note: note || undefined };
       try {
-        await FirestoreService.adjustAccountBalance(userId, fromId, newFromBal);
-        await FirestoreService.adjustAccountBalance(userId, toId, newToBal);
+        const token = await getAuthToken();
+        const res = await fetch("/api/finance/accounts/transfer", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => null);
+          throw new Error(errBody?.error?.message || "Gagal memindahkan saldo di server.");
+        }
       } catch (err) {
+        if (isLikelyNetworkError(err)) {
+          enqueueOfflineMutation({
+            idempotencyKey,
+            endpoint: "/api/finance/accounts/transfer",
+            method: "POST",
+            payload,
+            context: "transferBetweenAccounts",
+          });
+          failSync("transferBetweenAccounts", err);
+          return;
+        }
+        set({ accounts: prevAccounts });
+        saveLocal("felys_accounts", prevAccounts);
         failSync("transferBetweenAccounts", err);
+        throw err;
       }
     }
   },

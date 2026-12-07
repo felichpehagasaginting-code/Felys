@@ -1,14 +1,24 @@
 // Service Worker for Felys PWA & Background Web Push Notifications & Offline Caching
 
-const CACHE_NAME = 'felys-cache-v2';
+const CACHE_NAME = 'felys-cache-v3';
+const MAX_CACHE_ENTRIES = 60;
 const STATIC_ASSETS = [
   '/',
   '/academic',
   '/finance',
   '/settings',
-  '/manifest.json',
+  '/manifest.webmanifest',
   '/favicon.ico',
 ];
+
+async function trimCache(cacheName, maxItems) {
+  const cache = await caches.open(cacheName);
+  const keys = await cache.keys();
+  if (keys.length > maxItems) {
+    await cache.delete(keys[0]);
+    await trimCache(cacheName, maxItems);
+  }
+}
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -35,17 +45,16 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Fetch strategy: Network-first for dynamic navigation, Stale-while-revalidate for static assets
+// Fetch strategy: Network-first for navigation/assets with bounded cache size
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
 
-  // Skip non-GET requests and chrome-extension or external analytics
   if (request.method !== 'GET' || !url.origin.includes(self.location.origin)) {
     return;
   }
 
-  // API calls are handled with network only (offline sync via Firestore persistence)
+  // API calls are handled with network only (offline sync via Firestore + offline-sync-queue)
   if (url.pathname.startsWith('/api/')) {
     return;
   }
@@ -55,16 +64,16 @@ self.addEventListener('fetch', (event) => {
       try {
         const networkResponse = await fetch(request);
         if (networkResponse && networkResponse.status === 200) {
-          cache.put(request, networkResponse.clone());
+          cache.put(request, networkResponse.clone()).then(() => {
+            trimCache(CACHE_NAME, MAX_CACHE_ENTRIES);
+          });
         }
         return networkResponse;
       } catch (error) {
-        // If network fails, serve from cache
         const cachedResponse = await cache.match(request);
         if (cachedResponse) {
           return cachedResponse;
         }
-        // Fallback to home page if navigating to a page
         if (request.mode === 'navigate') {
           return cache.match('/');
         }
@@ -98,30 +107,23 @@ self.addEventListener('push', (event) => {
     icon: data.icon || '/icon-192.png',
     badge: data.badge || '/icon-192.png',
     tag: data.tag || 'felys-push-tag',
+    vibrate: [150, 50, 150],
     data: {
       url: data.url || '/',
     },
-    vibrate: [100, 50, 100],
-    requireInteraction: false,
   };
 
-  event.waitUntil(
-    self.registration.showNotification(data.title, options)
-  );
+  event.waitUntil(self.registration.showNotification(data.title, options));
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-
   const targetUrl = (event.notification.data && event.notification.data.url) || '/';
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
-        if (client.url.includes(self.location.origin) && 'focus' in client) {
-          if (targetUrl && client.url !== self.location.origin + targetUrl) {
-            client.navigate(targetUrl);
-          }
+        if (client.url.includes(targetUrl) && 'focus' in client) {
           return client.focus();
         }
       }

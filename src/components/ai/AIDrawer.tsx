@@ -35,6 +35,7 @@ import { formatCurrencyIDR } from "@/lib/utils";
 import { differenceInDays } from "date-fns";
 import { FormattedMessage } from "./FormattedMessage";
 import { ContextSummaryPopover } from "./ContextSummaryPopover";
+import { AIChatHeader } from "./AIChatHeader";
 import {
   detectSkillIntent,
   callFioSkill,
@@ -83,8 +84,8 @@ export function AIDrawer() {
   const [thinkingStep, setThinkingStep] = useState(0);
   const thinkingTexts = [
     "Membaca data tugas & saldo akun...",
-    "Menganalisis skenario optimal...",
-    "Menyusun strategi terbaik untukmu...",
+    "Menjalankan perintah & memperbarui data...",
+    "Menyusun jawaban terbaik untukmu...",
   ];
 
   useEffect(() => {
@@ -352,6 +353,7 @@ export function AIDrawer() {
           totalSubtasks: t.subtasks?.length ?? t.totalSubtasksCount ?? 0,
         })),
         accounts: (accounts || []).map((a) => ({
+          id: a.id,
           name: a.name,
           provider: a.provider,
           currentBalance: a.currentBalance,
@@ -531,86 +533,25 @@ export function AIDrawer() {
             className="fixed top-0 right-0 bottom-0 z-50 w-full sm:w-[440px] bg-surface border-l border-border shadow-2xl flex flex-col overflow-hidden transition-[width] duration-300"
           >
             {/* Header with Dual Live Badge & Maximize/Minimize Action */}
-            <div className="relative p-3.5 sm:p-4 border-b border-border flex items-center justify-between bg-surface z-20">
-              <div className="flex items-center gap-2.5 min-w-0">
-                {/* AI Avatar */}
-                <div className="w-8 h-8 rounded-xl bg-accent-deep text-white flex items-center justify-center shadow-xs shrink-0">
-                  <Sparkles className="w-4 h-4" />
-                </div>
-
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <h3 className="text-xs sm:text-sm font-extrabold text-foreground tracking-tight truncate">
-                      Fio Assistant
-                    </h3>
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block shrink-0" />
-                  </div>
-
-                  {/* Interactive Dual Live Badge (Prioritas 3) */}
-                  <button
-                    onClick={() => {
-                      triggerHaptic("light");
-                      setIsPopoverOpen(!isPopoverOpen);
-                    }}
-                    className="flex items-center gap-1.5 mt-0.5 text-[10px] text-muted hover:text-foreground transition-colors group cursor-pointer"
-                    title="Klik untuk melihat ringkasan data aktif"
-                  >
-                    <span className="font-semibold text-foreground/85 truncate max-w-[150px] sm:max-w-[220px]">
-                      {activeTasks.length} tugas • {liveSummary.isDeficit ? "Defisit" : "Sisa"}{" "}
-                      {formatCurrencyIDR(Math.abs(liveSummary.remaining))}
-                    </span>
-                    <ChevronDown
-                      className={`w-3 h-3 text-muted group-hover:text-foreground transition-transform duration-200 shrink-0 ${
-                        isPopoverOpen ? "rotate-180 text-accent-deep" : ""
-                      }`}
-                    />
-                  </button>
-                </div>
-              </div>
-
-              {/* Action Buttons: Wide Toggle, Clear Messages, Close */}
-              <div className="flex items-center gap-1 shrink-0">
-                {/* Wide Mode Toggle */}
-                <button
-                  onClick={() => {
-                    triggerHaptic("light");
-                    const next = !isWideMode;
-                    setIsWideMode(next);
-                    if (typeof window !== "undefined") {
-                      localStorage.setItem("felys_ai_wide_mode", String(next));
-                    }
-                  }}
-                  className="hidden sm:flex p-1.5 rounded-xl text-muted hover:text-foreground hover:bg-background border border-transparent hover:border-border transition-colors"
-                  title={isWideMode ? "Kecilkan ke mode standar (440px)" : "Perlebar ke mode wide (640px)"}
-                  aria-label="Toggle lebar drawer"
-                >
-                  {isWideMode ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-                </button>
-
-                {!isFresh && (
-                  <button
-                    onClick={() => {
-                      triggerHaptic("warning");
-                      clearMessages();
-                    }}
-                    aria-label="Bersihkan percakapan"
-                    className="p-1.5 rounded-xl text-muted hover:text-[#D93D4A] hover:bg-red-50 dark:hover:bg-red-950/30 border border-transparent hover:border-red-200 dark:hover:border-red-900/50 transition-colors"
-                    title="Bersihkan percakapan"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                )}
-
-                <button
-                  onClick={handleClose}
-                  aria-label="Tutup asisten Fio"
-                  className="p-1.5 rounded-xl text-muted hover:text-foreground hover:bg-background border border-transparent hover:border-border transition-colors"
-                  title="Tutup"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
+            <AIChatHeader
+              activeTasksCount={activeTasks.length}
+              remainingBudget={liveSummary.remaining}
+              isDeficit={liveSummary.isDeficit}
+              isPopoverOpen={isPopoverOpen}
+              onTogglePopover={() => setIsPopoverOpen(!isPopoverOpen)}
+              isWideMode={isWideMode}
+              onToggleWideMode={() => {
+                triggerHaptic("light");
+                const next = !isWideMode;
+                setIsWideMode(next);
+                if (typeof window !== "undefined") {
+                  localStorage.setItem("felys_ai_wide_mode", String(next));
+                }
+              }}
+              isFresh={isFresh}
+              onClearMessages={clearMessages}
+              onClose={handleClose}
+            />
 
             {/* Interactive Context Popover (Prioritas 3) */}
             <ContextSummaryPopover
@@ -642,7 +583,7 @@ export function AIDrawer() {
                       <Sparkles className="w-3.5 h-3.5 text-accent-deep" />
                     </h4>
                     <p className="text-xs text-muted leading-relaxed">
-                      Tanyakan apapun, atau pakai jalan pintas berbasis data real-time di bawah.
+                      Tanyakan apapun, atau langsung suruh Fio ubah saldo, catat transaksi, dan atur tugasmu.
                     </p>
                   </div>
                   <div className="grid grid-cols-3 gap-2 w-full">
@@ -790,7 +731,7 @@ export function AIDrawer() {
                   type="text"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  placeholder="Tanya Fio tentang tugas, pengeluaran, atau strategi kuliah..."
+                  placeholder="Tanya Fio atau suruh langsung (mis. 'Ubah saldo Superbank 15.558.000')..."
                   aria-label="Ketik pertanyaan untuk Fio"
                   className="flex-1 bg-transparent text-xs text-foreground placeholder:text-muted focus:outline-none py-1.5"
                 />

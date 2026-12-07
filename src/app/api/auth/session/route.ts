@@ -1,5 +1,10 @@
+import { z } from "zod";
 import { adminAuth } from "@/lib/firebase/admin";
 import { stdSuccess, stdError } from "@/lib/validation";
+
+const sessionRequestSchema = z.object({
+  idToken: z.string().min(20, "idToken wajib diisi."),
+});
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,8 +28,11 @@ export async function POST(req: Request) {
       );
     }
     const body = await req.json().catch(() => ({}));
-    const idToken = String(body?.idToken || "");
-    if (!idToken) return stdError("BAD_REQUEST", "idToken wajib diisi.", 400);
+    const parsed = sessionRequestSchema.safeParse(body);
+    if (!parsed.success) {
+      return stdError("BAD_REQUEST", parsed.error.issues[0]?.message || "idToken wajib diisi.", 400);
+    }
+    const { idToken } = parsed.data;
 
     // Verifikasi dulu agar token palsu tidak jadi cookie
     await adminAuth.verifyIdToken(idToken, true);

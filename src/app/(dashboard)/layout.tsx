@@ -2,28 +2,58 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { Navbar } from "@/components/shared/Navbar";
 import { Sidebar } from "@/components/shared/Sidebar";
 import { BottomNav } from "@/components/shared/BottomNav";
-import { AIDrawer } from "@/components/ai/AIDrawer";
-import { DynamicIsland } from "@/components/shared/DynamicIsland";
 import { ScrollProgress } from "@/components/shared/ScrollProgress";
-import { TaskFormModal } from "@/components/academic/TaskFormModal";
-import { NumpadQuickEntry } from "@/components/finance/NumpadQuickEntry";
 import { useModeStore } from "@/stores/use-mode-store";
 import { useAuthStore } from "@/stores/use-auth-store";
 import { useDataStore } from "@/stores/use-data-store";
 import { Plus, LogIn, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { PomodoroWidget } from "@/components/academic/PomodoroWidget";
-import { ScratchpadPanel } from "@/components/shared/ScratchpadPanel";
-import { OnboardingWizard } from "@/components/shared/OnboardingWizard";
 import { SyncStatusBanner } from "@/components/shared/SyncStatusBanner";
-import { CommandPalette } from "@/components/shared/CommandPalette";
-import { HelpShortcutsModal } from "@/components/shared/HelpShortcutsModal";
 import { useKeyboardShortcuts } from "@/lib/use-keyboard-shortcuts";
 import { useAIStore } from "@/stores/use-ai-store";
 import { OfflineStatusBanner } from "@/components/shared/OfflineStatusBanner";
+
+// Lazy-load modal & widget berat agar First Load JS halaman utama jauh lebih ringan
+const AIDrawer = dynamic(
+  () => import("@/components/ai/AIDrawer").then((m) => m.AIDrawer),
+  { ssr: false }
+);
+const DynamicIsland = dynamic(
+  () => import("@/components/shared/DynamicIsland").then((m) => m.DynamicIsland),
+  { ssr: false }
+);
+const PomodoroWidget = dynamic(
+  () => import("@/components/academic/PomodoroWidget").then((m) => m.PomodoroWidget),
+  { ssr: false }
+);
+const ScratchpadPanel = dynamic(
+  () => import("@/components/shared/ScratchpadPanel").then((m) => m.ScratchpadPanel),
+  { ssr: false }
+);
+const OnboardingWizard = dynamic(
+  () => import("@/components/shared/OnboardingWizard").then((m) => m.OnboardingWizard),
+  { ssr: false }
+);
+const TaskFormModal = dynamic(
+  () => import("@/components/academic/TaskFormModal").then((m) => m.TaskFormModal),
+  { ssr: false }
+);
+const NumpadQuickEntry = dynamic(
+  () => import("@/components/finance/NumpadQuickEntry").then((m) => m.NumpadQuickEntry),
+  { ssr: false }
+);
+const CommandPalette = dynamic(
+  () => import("@/components/shared/CommandPalette").then((m) => m.CommandPalette),
+  { ssr: false }
+);
+const HelpShortcutsModal = dynamic(
+  () => import("@/components/shared/HelpShortcutsModal").then((m) => m.HelpShortcutsModal),
+  { ssr: false }
+);
 
 export default function DashboardLayout({
   children,
@@ -185,29 +215,37 @@ export default function DashboardLayout({
       {/* P3: Onboarding wizard untuk user baru */}
       {showOnboarding && <OnboardingWizard />}
 
-      {/* Global Quick Add Modals */}
-      <TaskFormModal
-        isOpen={isTaskModalOpen}
-        onClose={() => setIsTaskModalOpen(false)}
-      />
-      <NumpadQuickEntry
-        isOpen={isFinanceModalOpen}
-        onClose={() => setIsFinanceModalOpen(false)}
-      />
+      {/* Global Quick Add Modals — hanya dimount saat terbuka agar bundle ringan */}
+      {isTaskModalOpen && (
+        <TaskFormModal
+          isOpen={isTaskModalOpen}
+          onClose={() => setIsTaskModalOpen(false)}
+        />
+      )}
+      {isFinanceModalOpen && (
+        <NumpadQuickEntry
+          isOpen={isFinanceModalOpen}
+          onClose={() => setIsFinanceModalOpen(false)}
+        />
+      )}
 
       {/* Command Palette (Ctrl/Cmd+K) & Help Modal (?) */}
-      <CommandPalette
-        isOpen={isCommandPaletteOpen}
-        onClose={() => setIsCommandPaletteOpen(false)}
-        onQuickAdd={handleQuickAdd}
-        onToggleFio={toggleDrawer}
-        onOpenHelp={() => setIsHelpOpen(true)}
-      />
-      <HelpShortcutsModal
-        isOpen={isHelpOpen}
-        onClose={() => setIsHelpOpen(false)}
-        onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
-      />
+      {isCommandPaletteOpen && (
+        <CommandPalette
+          isOpen={isCommandPaletteOpen}
+          onClose={() => setIsCommandPaletteOpen(false)}
+          onQuickAdd={handleQuickAdd}
+          onToggleFio={toggleDrawer}
+          onOpenHelp={() => setIsHelpOpen(true)}
+        />
+      )}
+      {isHelpOpen && (
+        <HelpShortcutsModal
+          isOpen={isHelpOpen}
+          onClose={() => setIsHelpOpen(false)}
+          onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+        />
+      )}
     </div>
   );
 }
