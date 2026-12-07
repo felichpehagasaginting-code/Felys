@@ -1,10 +1,22 @@
 import * as admin from "firebase-admin";
 
+function normalizeEnvValue(raw: string | undefined): string {
+  if (!raw) return "";
+  let val = raw.trim();
+  if (
+    (val.startsWith('"') && val.endsWith('"')) ||
+    (val.startsWith("'") && val.endsWith("'"))
+  ) {
+    val = val.slice(1, -1);
+  }
+  return val;
+}
+
 if (!admin.apps.length) {
   try {
-    const projectId = process.env.FIREBASE_PROJECT_ID;
-    const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
-    const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n");
+    const projectId = normalizeEnvValue(process.env.FIREBASE_PROJECT_ID);
+    const clientEmail = normalizeEnvValue(process.env.FIREBASE_CLIENT_EMAIL);
+    const privateKey = normalizeEnvValue(process.env.FIREBASE_PRIVATE_KEY).replace(/\\n/g, "\n");
 
     if (projectId && clientEmail && privateKey) {
       admin.initializeApp({
@@ -16,7 +28,7 @@ if (!admin.apps.length) {
       });
     } else {
       admin.initializeApp({
-        projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "felys-app",
+        projectId: normalizeEnvValue(process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID) || "felys-app",
       });
     }
   } catch (error) {
