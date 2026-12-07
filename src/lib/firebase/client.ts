@@ -29,34 +29,40 @@ const envConfig = {
   measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
 
-if (!isTest) {
-  const missing = Object.entries({
-    NEXT_PUBLIC_FIREBASE_API_KEY: envConfig.apiKey,
-    NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: envConfig.authDomain,
-    NEXT_PUBLIC_FIREBASE_PROJECT_ID: envConfig.projectId,
-    NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: envConfig.storageBucket,
-    NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: envConfig.messagingSenderId,
-    NEXT_PUBLIC_FIREBASE_APP_ID: envConfig.appId,
-  })
-    .filter(([, value]) => !value)
-    .map(([key]) => key);
+const missingEnvKeys = Object.entries({
+  NEXT_PUBLIC_FIREBASE_API_KEY: envConfig.apiKey,
+  NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: envConfig.authDomain,
+  NEXT_PUBLIC_FIREBASE_PROJECT_ID: envConfig.projectId,
+  NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: envConfig.storageBucket,
+  NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: envConfig.messagingSenderId,
+  NEXT_PUBLIC_FIREBASE_APP_ID: envConfig.appId,
+})
+  .filter(([, value]) => !value)
+  .map(([key]) => key);
 
-  if (missing.length > 0) {
-    throw new Error(
-      `[Felys] Konfigurasi Firebase belum lengkap. Set environment variable berikut: ${missing.join(", ")}. ` +
-        `Lihat .env.example untuk contoh.`
-    );
+export const isFirebaseConfigured = missingEnvKeys.length === 0;
+
+if (!isTest && !isFirebaseConfigured) {
+  const warning =
+    `[Felys] Konfigurasi Firebase belum lengkap. Set environment variable berikut: ${missingEnvKeys.join(", ")}. ` +
+    `Lihat .env.example untuk contoh.`;
+  if (typeof window !== "undefined") {
+    console.error(warning);
+  } else {
+    console.warn(warning);
   }
 }
 
-const firebaseConfig = isTest
+const usePlaceholderConfig = isTest || !isFirebaseConfigured;
+
+const firebaseConfig = usePlaceholderConfig
   ? {
-      apiKey: "test-api-key",
-      authDomain: "test.firebaseapp.com",
-      projectId: "test-project",
-      storageBucket: "test-project.appspot.com",
+      apiKey: "placeholder-api-key",
+      authDomain: "placeholder.firebaseapp.com",
+      projectId: "placeholder-project",
+      storageBucket: "placeholder-project.appspot.com",
       messagingSenderId: "000000000000",
-      appId: "1:000000000000:web:test",
+      appId: "1:000000000000:web:placeholder",
       measurementId: "",
     }
   : {
