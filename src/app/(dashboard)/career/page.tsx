@@ -295,3 +295,36 @@ export default function CareerPipelinePage() {
                   <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/60">
                     <a
                       href={item.applyUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-muted hover:text-[#3B82F6]"
+                    >
+                      <span>Lihat Detail</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="career"
+                      onClick={() => handleSaveFromExplore(item)}
+                      className="rounded-xl text-xs"
+                    >
+                      <BookmarkPlus className="w-3.5 h-3.5" />
+                      <span>Simpan ke Wishlist</span>
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      <OpportunityFormModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        opportunityToEdit={oppToEdit}
+      />
+    </div>
+  );
+}
