@@ -273,3 +273,37 @@ export function OpportunityFormModal({
 
                 {showSmartCapture && (
                   <div className="space-y-2">
+                    <textarea
+                      rows={3}
+                      value={captureText}
+                      onChange={(e) => setCaptureText(e.target.value)}
+                      placeholder="Tempel teks broadcast WA / caption IG / detail lowongan di sini..."
+                      className="w-full rounded-xl bg-surface border border-border p-2.5 text-xs text-foreground placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="career"
+                      disabled={!captureText.trim()}
+                      onClick={() => applySmartParsedText(captureText)}
+                      className="w-full rounded-xl"
+                    >
+                      <ClipboardPaste className="w-3.5 h-3.5" />
+                      <span>Ekstrak Otomatis ke Form</span>
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-foreground mb-1">
+                    Perusahaan / Instansi <span className="text-[#FF7A85]">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={company}
+                    onChange={(e) => setCompany(e.target.value)}
