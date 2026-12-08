@@ -94,3 +94,35 @@ function extractEventDayAndMinutes(
  * Deteksi bentrok jadwal Career (interview / tes online / acara) terhadap jadwal kuliah user.
  * Memeriksa semua `course.schedules` pada hari yang sama dengan overlap rentang menit.
  */
+export function detectClassScheduleConflicts(
+  eventDateIso: string | null | undefined,
+  courses: Course[],
+  durationMinutes = 60
+): ClassScheduleConflict[] {
+  if (!eventDateIso || courses.length === 0) return [];
+  const parsed = extractEventDayAndMinutes(eventDateIso);
+  if (!parsed) return [];
+
+  const targetDay = parsed.dayOfWeek;
+  const eventStart = parsed.minutes;
+  const eventEnd = eventStart + Math.max(15, durationMinutes);
+
+  const conflicts: ClassScheduleConflict[] = [];
+
+  for (const course of courses) {
+    for (const sched of course.schedules || []) {
+      if (sched.dayOfWeek !== targetDay) continue;
+      const classStart = parseTimeToMinutes(sched.startTime);
+      const classEnd = parseTimeToMinutes(sched.endTime);
+      if (classStart === null || classEnd === null) continue;
+
+      // Overlap: [eventStart, eventEnd) beririsan dengan [classStart, classEnd)
+      if (eventStart < classEnd && eventEnd > classStart) {
+        conflicts.push({
+          courseId: course.id,
+          courseName: course.name,
+          dayOfWeek: sched.dayOfWeek,
+          startTime: sched.startTime,
+          endTime: sched.endTime,
+          room: sched.room,
+        });
