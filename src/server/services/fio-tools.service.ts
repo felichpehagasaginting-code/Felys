@@ -4,7 +4,12 @@ import type { Firestore } from "firebase-admin/firestore";
 import { createTransactionAtomic } from "./transaction-writer.service";
 import { budgetIdFor, monthYearFromDate, statusFromPct } from "./finance-ledger.service";
 import { UrgencyService } from "./urgency.service";
+import {
+  detectClassScheduleConflicts,
+  suggestFreeSlotsForDay,
+} from "./career-readiness.service";
 import type { AccountProvider } from "@/types/finance";
+import type { Course } from "@/types/academic";
 
 interface NamedDoc {
   id: string;
@@ -1063,5 +1068,77 @@ export function createFioCrudTools(
         return { ok: true, ddayEvent };
       },
     }),
-  };
-}
+
+    // =========================================================================
+    // 5. CAREER & PORTOFOLIO (PIPELINE, JADWAL ANTI-BENTROK KELAS, PORTOFOLIO & SKILL)
+    // =========================================================================
+    list_career_opportunities: tool({
+      description:
+        "Membaca daftar peluang karier (magang, beasiswa, lomba, part-time) milik user beserta cek bentrok jadwal interview terhadap jadwal kuliah.",
+      parameters: z.object({
+        stage: z
+          .enum(["all", "wishlist", "applied", "test_interview", "offer", "accepted", "rejected"])
+          .optional()
+          .describe("Filter tahap pipeline (default: all)"),
+      }),
+      execute: async ({ stage }) => {
+        const [oppsSnap, coursesSnap] = await Promise.all([
+          userRef.collection("career_opportunities").get(),
+          userRef.collection("courses").get(),
+        ]);
+        const courses: Course[] = coursesSnap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<Course, "id">),
+        }));
+        const allOpps: Record<string, unknown>[] = oppsSnap.docs.map((d) => ({
+          ...(d.data() as Record<string, unknown>),
+          id: d.id,
+        }));
+        const filtered =
+          stage && stage !== "all"
+            ? allOpps.filter((o) => o.stage === stage)
+            : allOpps;
+
+        const items = filtered.slice(0, 25).map((o) => {
+          const interviewDate = typeof o.interviewDate === "string" ? o.interviewDate : null;
+          const duration = Number(o.interviewDurationMinutes || 60);
+          const conflicts = interviewDate
+            ? detectClassScheduleConflicts(interviewDate, courses, duration)
+            : [];
+          return {
+            id: o.id,
+            company: o.company,
+            role: o.role,
+            type: o.type,
+            stage: o.stage,
+            deadline: o.deadline || null,
+            interviewDate,
+            estimatedStipend: o.estimatedStipend || null,
+            scheduleConflicts: conflicts,
+          };
+        });
+
+        return { ok: true, count: items.length, opportunities: items };
+      },
+    }),
+
+    create_career_opportunity: tool({
+      description:
+        "Menambahkan peluang karier baru (magang, beasiswa, lomba, freelance, part-time). Jika interviewDate diisi, otomatis mengecek bentrok terhadap jadwal kuliah user.",
+      parameters: z.object({
+        company: z.string().min(1).max(120).describe("Nama perusahaan / penyelenggara, misal 'GoTo', 'Shopee', 'LPDP'"),
+        role: z.string().min(1).max(150).describe("Posisi atau judul program, misal 'Frontend Engineer Intern'"),
+        type: z
+          .enum(["internship", "scholarship", "competition", "part_time", "freelance", "full_time"])
+          .optional()
+          .describe("Jenis peluang (default: internship)"),
+        stage: z
+          .enum(["wishlist", "applied", "test_interview", "offer", "accepted", "rejected"])
+          .optional()
+          .describe("Tahap pipeline (default: wishlist)"),
+        workMode: z.enum(["remote", "hybrid", "onsite"]).optional(),
+        location: z.string().max(120).optional(),
+        deadlineIso: z.string().optional().describe("Batas daftar ISO / YYYY-MM-DD"),
+        interviewDateIso: z
+          .string()
+          .optional()
