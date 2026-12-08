@@ -196,3 +196,36 @@ export default function CareerPipelinePage() {
                     setOppToEdit(o);
                     setIsModalOpen(true);
                   }}
+                />
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              icon={<Briefcase className="w-6 h-6 text-[#3B82F6]" />}
+              title="Belum Ada Peluang di Filter Ini"
+              description={
+                search.trim() || stageFilter !== "all"
+                  ? "Coba reset filter atau gunakan kata kunci pencarian lain."
+                  : "Catat lamaran magang, beasiswa, atau lomba lewat Smart Capture (paste WA/IG / OCR poster) atau tab Explore."
+              }
+              primaryAction={{
+                label: "Tambah Peluang Baru",
+                onClick: () => {
+                  setOppToEdit(null);
+                  setIsModalOpen(true);
+                },
+                variant: "primary",
+                icon: <Plus className="w-3.5 h-3.5" />,
+              }}
+              secondaryAction={
+                search.trim() || stageFilter !== "all"
+                  ? {
+                      label: "Reset Filter",
+                      onClick: () => {
+                        setSearch("");
+                        setStageFilter("all");
+                      },
+                    }
+                  : {
+                      label: "Buka Explore Peluang",
+                      onClick: () => setViewTab("explore"),
