@@ -444,3 +444,38 @@ export function OpportunityFormModal({
                     value={applyUrl}
                     onChange={(e) => setApplyUrl(e.target.value)}
                     placeholder="https://..."
+                    className="w-full bg-[#FAF9FC] dark:bg-[#2F2B3A] border border-border rounded-xl px-3 py-2 text-xs text-foreground"
+                  />
+                </div>
+              </div>
+
+              {/* Checklist Berkas */}
+              <div className="p-3 rounded-2xl bg-[#F8F7FA] dark:bg-[#2A2634] border border-border space-y-2">
+                <span className="text-xs font-bold text-foreground block">
+                  Checklist Berkas ({checklist.filter((c) => c.isDone).length}/{checklist.length})
+                </span>
+                <div className="space-y-1.5">
+                  {checklist.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-surface border border-border text-xs"
+                    >
+                      <label className="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+                        <input
+                          type="checkbox"
+                          checked={item.isDone}
+                          onChange={() =>
+                            setChecklist((prev) =>
+                              prev.map((c) =>
+                                c.id === item.id ? { ...c, isDone: !c.isDone } : c
+                              )
+                            )
+                          }
+                          className="rounded accent-[#3B82F6]"
+                        />
+                        <span className={item.isDone ? "line-through text-muted truncate" : "truncate"}>
+                          {item.label}
+                        </span>
+                      </label>
+                      <button
+                        type="button"
