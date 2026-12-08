@@ -410,3 +410,37 @@ export function OpportunityFormModal({
                     <p key={idx} className="text-[11px] text-foreground/90">
                       • <b>{c.courseName}</b> jam {c.startTime}–{c.endTime}
                       {c.room ? ` @ ${c.room}` : ""}
+                    </p>
+                  ))}
+                  {suggestedFreeSlots.length > 0 && (
+                    <p className="text-[11px] font-semibold text-[#1F8766] dark:text-[#7FE3C0] pt-0.5">
+                      Slot bebas kuliah hari itu: {suggestedFreeSlots.join(" • ")}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-foreground mb-1">
+                    Estimasi Uang Saku / Gaji (Rp/bln)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={stipend}
+                    onChange={(e) => setStipend(e.target.value)}
+                    placeholder="Contoh: 3500000"
+                    className="w-full bg-[#FAF9FC] dark:bg-[#2F2B3A] border border-border rounded-xl px-3 py-2 text-xs text-foreground font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-foreground mb-1">
+                    Link Lowongan / Portal
+                  </label>
+                  <input
+                    type="url"
+                    value={applyUrl}
+                    onChange={(e) => setApplyUrl(e.target.value)}
+                    placeholder="https://..."
