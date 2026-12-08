@@ -262,3 +262,36 @@ export default function CareerPipelinePage() {
               <span>Memuat daftar peluang publik...</span>
             </div>
           ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              {exploreItems.map((item) => (
+                <div
+                  key={item.id}
+                  className="p-4 rounded-2xl bg-surface border border-border shadow-soft flex flex-col justify-between gap-3"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <span className="px-2 py-0.5 rounded-full bg-[#E8F1FF] dark:bg-[#1E2B42] text-[#2563EB] dark:text-[#60A5FA] text-[10px] font-bold">
+                        {item.category}
+                      </span>
+                      <span className="text-[10px] text-muted font-medium">{item.source}</span>
+                    </div>
+                    <h3 className="text-sm font-extrabold text-foreground leading-snug">{item.role}</h3>
+                    <p className="text-xs text-muted mt-0.5">
+                      {item.company} • {item.location}
+                    </p>
+                    {item.tags.length > 0 && (
+                      <div className="flex flex-wrap gap-1 mt-2">
+                        {item.tags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="px-2 py-0.5 rounded-md bg-background border border-border text-[10px] text-muted"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/60">
+                    <a
+                      href={item.applyUrl}
