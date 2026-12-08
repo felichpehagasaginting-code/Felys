@@ -10,15 +10,17 @@ import { ScrollProgress } from "@/components/shared/ScrollProgress";
 import { useModeStore } from "@/stores/use-mode-store";
 import { useAuthStore } from "@/stores/use-auth-store";
 import { useDataStore } from "@/stores/use-data-store";
-import { Plus, LogIn, Sparkles } from "lucide-react";
+import { useUIStore } from "@/stores/use-ui-store";
+import { Plus, LogIn, CloudOff } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { SyncStatusBanner } from "@/components/shared/SyncStatusBanner";
 import { useKeyboardShortcuts } from "@/lib/use-keyboard-shortcuts";
 import { useAIStore } from "@/stores/use-ai-store";
 import { OfflineStatusBanner } from "@/components/shared/OfflineStatusBanner";
 import { isFirebaseConfigured } from "@/lib/firebase/client";
+import { cn } from "@/lib/utils";
 
-// Lazy-load modal & widget berat agar First Load JS halaman utama jauh lebih ringan
+// Lazy-load modal & widget berat agar First Load JS halaman utama tetap ringan
 const AIDrawer = dynamic(
   () => import("@/components/ai/AIDrawer").then((m) => m.AIDrawer),
   { ssr: false }
@@ -33,6 +35,10 @@ const PomodoroWidget = dynamic(
 );
 const ScratchpadPanel = dynamic(
   () => import("@/components/shared/ScratchpadPanel").then((m) => m.ScratchpadPanel),
+  { ssr: false }
+);
+const PDFLectureReaderModal = dynamic(
+  () => import("@/components/academic/PDFLectureReaderModal").then((m) => m.PDFLectureReaderModal),
   { ssr: false }
 );
 const OnboardingWizard = dynamic(
@@ -67,11 +73,10 @@ export default function DashboardLayout({
 }) {
   const { activeMode, toggleMode } = useModeStore();
   const { user, isLoading } = useAuthStore();
-  const { toggleDrawer } = useAIStore();
+  const { isDrawerOpen, toggleDrawer } = useAIStore();
+  const { isPDFReaderOpen, setPDFReaderOpen } = useUIStore();
   const { hasOnboarded, isLoaded: dataLoaded, courses, transactions } = useDataStore();
 
-  // P3: wizard hanya untuk user login yang benar-benar baru
-  // (belum onboard + belum punya data apa pun) — user lama tidak diganggu.
   const showOnboarding =
     !!user && !hasOnboarded && dataLoaded && courses.length === 0 && transactions.length === 0;
 
@@ -80,10 +85,8 @@ export default function DashboardLayout({
   const [isCareerModalOpen, setIsCareerModalOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
-  // P6-B: FAB sembunyi saat scroll ke bawah, muncul saat scroll ke atas
   const [isFabVisible, setIsFabVisible] = useState(true);
 
-  // Listen to in-chat action dispatches from Fio (e.g. [Tambah Tugas], [Catat Transaksi], [Peluang Baru])
   useEffect(() => {
     const handleOpenTask = () => setIsTaskModalOpen(true);
     const handleOpenFinance = () => setIsFinanceModalOpen(true);
@@ -98,9 +101,6 @@ export default function DashboardLayout({
     };
   }, []);
 
-  // Synchronize with real Firestore handled globally by useAuthStore with automatic unsubscription on logout
-
-  // P6-B: auto-hide FAB (pakai event Lenis bila ada, fallback scroll native)
   useEffect(() => {
     let lastY = typeof window !== "undefined" ? window.scrollY : 0;
     let ticking = false;
@@ -117,10 +117,12 @@ export default function DashboardLayout({
         });
       }
     };
-    const lenis = (window as unknown as { __lenis?: {
-      on: (e: string, cb: (ev: { scroll?: number }) => void) => void;
-      off: (e: string, cb: (ev: { scroll?: number }) => void) => void;
-    } }).__lenis;
+    const lenis = (window as unknown as {
+      __lenis?: {
+        on: (e: string, cb: (ev: { scroll?: number }) => void) => void;
+        off: (e: string, cb: (ev: { scroll?: number }) => void) => void;
+      };
+    }).__lenis;
     let detachLenis: (() => void) | null = null;
     if (lenis) {
       const cb = (e: { scroll?: number }) => onScrollPos(e.scroll ?? window.scrollY);
@@ -154,64 +156,73 @@ export default function DashboardLayout({
   });
 
   return (
-    <div className="min-h-screen min-h-dvh flex flex-col bg-background text-foreground transition-colors duration-300">
+    <div className="min-h-dvh flex bg-background text-foreground transition-colors duration-200">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-accent-deep focus:text-white focus:text-xs focus:font-bold focus:shadow-lg"
       >
         Lompat ke konten utama
       </a>
-      <ScrollProgress />
-      <OfflineStatusBanner />
-      <SyncStatusBanner />
-      {/* Top Navbar */}
-      <Navbar
-        onOpenQuickAdd={handleQuickAdd}
-        onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
-        onOpenHelp={() => setIsHelpOpen(true)}
-      />
 
-      {/* Auth Banner if not signed in */}
-      {!isLoading && !user && (
-        <div className="bg-gradient-to-r from-[#EDE5FF] to-[#E0FBF2] dark:from-[#2B2338] dark:to-[#1E2E28] border-b border-[#B69CFF]/30 px-3 sm:px-4 py-2 text-xs text-foreground flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <Sparkles className="w-4 h-4 text-[#7C5CFA] shrink-0" />
-            <span className="leading-snug text-[11px] sm:text-xs">
-              {isFirebaseConfigured ? (
-                <>
-                  Kamu sedang dalam mode pratinjau. <b>Masuk atau daftar</b> untuk menyimpan data tugas &amp; keuangan kamu secara permanen di Cloud Firestore.
-                </>
-              ) : (
-                <>
-                  <b>Konfigurasi Firebase Cloud belum aktif di server ini.</b> Tambahkan <code>NEXT_PUBLIC_FIREBASE_*</code> di Environment Variables deployment agar login &amp; sinkronisasi cloud aktif.
-                </>
-              )}
-            </span>
-          </div>
-          <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
-            <Link href="/login">
-              <Button size="sm" variant="academic" className="h-7 text-xs px-3 font-bold rounded-xl shadow-xs">
+      {/* Left: Full-Height Collapsible Workspace Sidebar (Desktop) */}
+      <Sidebar />
+
+      {/* Center: Slim Top Bar + Scrollable Main Workspace */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        <ScrollProgress />
+        <OfflineStatusBanner />
+        <SyncStatusBanner />
+
+        <Navbar
+          onOpenQuickAdd={handleQuickAdd}
+          onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+          onOpenHelp={() => setIsHelpOpen(true)}
+        />
+
+        {/* Calm Guest Notice Banner */}
+        {!isLoading && !user && (
+          <div className="bg-subtle border-b border-border px-4 sm:px-6 py-2 text-xs text-foreground flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <CloudOff className="w-3.5 h-3.5 text-muted shrink-0" />
+              <span className="leading-snug text-[11px] sm:text-xs text-muted">
+                {isFirebaseConfigured ? (
+                  <>
+                    Kamu sedang di <strong className="text-foreground">mode lokal</strong>. Masuk untuk sinkronisasi cloud lintas perangkat dan mengaktifkan eksekusi CRUD Fio AI.
+                  </>
+                ) : (
+                  <>
+                    <strong className="text-foreground">Firebase Cloud belum aktif.</strong> Tambahkan <code>NEXT_PUBLIC_FIREBASE_*</code> pada environment deployment.
+                  </>
+                )}
+              </span>
+            </div>
+            <Link href="/login" className="shrink-0 self-end sm:self-auto">
+              <Button size="sm" variant="academic" className="h-7 text-xs px-3 font-bold rounded-lg">
                 <LogIn className="w-3.5 h-3.5" />
                 <span>Masuk</span>
               </Button>
             </Link>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Main Content Area with Sidebar */}
-      <div className="flex-1 flex max-w-7xl w-full mx-auto">
-        {/* Desktop Sidebar */}
-        <Sidebar />
-
-        {/* Page Content */}
-        <main id="main-content" className="flex-1 p-3.5 sm:p-6 lg:p-8 pb-28 sm:pb-32 lg:pb-8 min-w-0">
+        {/* Main Content Canvas */}
+        <main
+          id="main-content"
+          className={cn(
+            "flex-1 w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 lg:py-7 pb-28 lg:pb-10 min-w-0 transition-[max-width] duration-300 ease-fluid",
+            isDrawerOpen ? "max-w-5xl" : "max-w-6xl"
+          )}
+        >
           {children}
         </main>
       </div>
 
-      {/* Floating Action Button (FAB) on Mobile — auto-hide saat scroll ke bawah */}
+      {/* Right: Fio AI Core Workspace (Docked Split-View on xl+, Slide-Over on <xl) */}
+      <AIDrawer />
+
+      {/* Mobile Floating Action Button (Quick Add only, zero overlap with BottomNav) */}
       <button
+        type="button"
         onClick={handleQuickAdd}
         aria-label={
           activeMode === "academic"
@@ -220,9 +231,10 @@ export default function DashboardLayout({
               ? "Tambah peluang karier baru"
               : "Catat transaksi baru"
         }
-        className={`lg:hidden fixed right-5 bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] z-30 w-12 h-12 rounded-full bg-accent text-white flex items-center justify-center shadow-float hover:scale-105 active:scale-95 transition-all select-none ${
+        className={cn(
+          "sm:hidden fixed right-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] z-30 w-12 h-12 rounded-2xl bg-accent-deep text-white flex items-center justify-center shadow-float active:scale-95 transition-all duration-200 ease-fluid select-none",
           isFabVisible ? "translate-y-0 opacity-100" : "translate-y-20 opacity-0 pointer-events-none"
-        }`}
+        )}
         title={
           activeMode === "academic"
             ? "Tambah Tugas"
@@ -231,26 +243,27 @@ export default function DashboardLayout({
               : "Catat Transaksi"
         }
       >
-        <Plus className="w-6 h-6 stroke-[2.5]" />
+        <Plus className="w-5 h-5 stroke-[2.5]" />
       </button>
 
       {/* Mobile Bottom Navigation */}
       <BottomNav />
 
-      {/* Dynamic Island Apple Simulation */}
+      {/* On-Demand Companion Tools (Hidden when idle to keep workspace clean) */}
       <DynamicIsland />
-
-      {/* Always-Open Companion Tools */}
       <PomodoroWidget />
       <ScratchpadPanel />
 
-      {/* Global AI Chat Drawer */}
-      <AIDrawer />
+      {isPDFReaderOpen && (
+        <PDFLectureReaderModal
+          isOpen={isPDFReaderOpen}
+          onClose={() => setPDFReaderOpen(false)}
+        />
+      )}
 
-      {/* P3: Onboarding wizard untuk user baru */}
       {showOnboarding && <OnboardingWizard />}
 
-      {/* Global Quick Add Modals — hanya dimount saat terbuka agar bundle ringan */}
+      {/* Global Quick Add Modals */}
       {isTaskModalOpen && (
         <TaskFormModal
           isOpen={isTaskModalOpen}
@@ -270,7 +283,6 @@ export default function DashboardLayout({
         />
       )}
 
-      {/* Command Palette (Ctrl/Cmd+K) & Help Modal (?) */}
       {isCommandPaletteOpen && (
         <CommandPalette
           isOpen={isCommandPaletteOpen}

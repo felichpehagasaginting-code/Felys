@@ -8,22 +8,23 @@ import {
   CheckSquare,
   Receipt,
   PieChart,
-  Sparkles,
   Calendar,
   BookOpen,
   BarChart3,
   Briefcase,
   FolderKanban,
   Award,
+  TerminalSquare,
 } from "lucide-react";
 import { useModeStore } from "@/stores/use-mode-store";
 import { useAIStore } from "@/stores/use-ai-store";
+import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 
 export function BottomNav() {
   const pathname = usePathname();
   const { activeMode } = useModeStore();
-  const { toggleDrawer } = useAIStore();
+  const { isDrawerOpen, toggleDrawer } = useAIStore();
 
   const academicItems = [
     { label: "Home", href: "/", icon: LayoutDashboard },
@@ -53,19 +54,15 @@ export function BottomNav() {
         ? financeItems
         : careerItems;
 
-  const activeTextClass =
-    activeMode === "academic"
-      ? "text-[#7C5CFA]"
-      : activeMode === "finance"
-        ? "text-[#1F8766]"
-        : "text-[#3B82F6] dark:text-[#60A5FA]";
-
   return (
-    <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 glass border-t border-border px-2 pt-1.5 pb-[max(0.6rem,env(safe-area-inset-bottom))] safe-bottom shadow-lg">
-      <div className="flex items-center justify-between max-w-md mx-auto">
+    <nav
+      aria-label="Navigasi bawah mobile"
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 glass border-t border-border px-2 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] safe-bottom select-none"
+    >
+      <div className="grid grid-cols-5 max-w-md mx-auto gap-1">
         {currentItems.map((item) => {
           const Icon = item.icon;
-          const isActive = pathname === item.href;
+          const isActive = pathname === item.href && !isDrawerOpen;
 
           return (
             <Link
@@ -74,33 +71,35 @@ export function BottomNav() {
               aria-label={item.label}
               aria-current={isActive ? "page" : undefined}
               className={cn(
-                "group flex flex-col items-center gap-1 p-2 rounded-xl text-[11px] font-semibold transition-all select-none active:scale-90",
-                isActive ? activeTextClass : "text-muted hover:text-foreground"
+                "flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-xl text-[11px] font-semibold transition-colors active:scale-95",
+                isActive ? "text-accent-deep bg-accent-soft/70" : "text-muted hover:text-foreground"
               )}
             >
-              <Icon
-                className={cn(
-                  "w-5 h-5 transition-transform duration-300 group-hover:scale-120 group-hover:rotate-6",
-                  isActive && "scale-110"
-                )}
-              />
-              <span className="transition-transform group-hover:scale-105">{item.label}</span>
+              <Icon className="w-[18px] h-[18px] shrink-0" />
+              <span className="leading-none">{item.label}</span>
             </Link>
           );
         })}
 
-        {/* Floating AI Button in Bottom Nav */}
         <button
-          onClick={toggleDrawer}
-          aria-label="Buka asisten Fio AI"
-          className="group flex flex-col items-center gap-1 p-2 rounded-xl text-[11px] font-semibold text-[#7C5CFA] transition-all active:scale-90 select-none"
+          type="button"
+          onClick={() => {
+            triggerHaptic("light");
+            toggleDrawer();
+          }}
+          aria-label="Buka Fio AI Workspace"
+          aria-pressed={isDrawerOpen}
+          className={cn(
+            "flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-xl text-[11px] font-semibold transition-colors active:scale-95",
+            isDrawerOpen
+              ? "bg-accent-deep text-white"
+              : "text-accent-deep bg-accent-soft/60 hover:bg-accent-soft"
+          )}
         >
-          <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-[#7C5CFA] to-[#7FE3C0] flex items-center justify-center text-white shadow-soft transition-transform duration-300 group-hover:scale-120 group-hover:rotate-12">
-            <Sparkles className="w-4 h-4" />
-          </div>
-          <span className="transition-transform group-hover:scale-105">Fio AI</span>
+          <TerminalSquare className="w-[18px] h-[18px] shrink-0" />
+          <span className="leading-none">Fio AI</span>
         </button>
       </div>
-    </div>
+    </nav>
   );
 }

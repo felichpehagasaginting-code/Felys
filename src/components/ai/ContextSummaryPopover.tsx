@@ -1,9 +1,15 @@
 "use client";
 
 import React from "react";
-import { Sparkles, Trophy, Wallet, CheckSquare, Calendar, ShieldCheck, X } from "lucide-react";
+import {
+  Trophy,
+  Wallet,
+  CheckSquare,
+  Briefcase,
+  ShieldCheck,
+  X,
+} from "lucide-react";
 import { formatCurrencyIDR } from "@/lib/utils";
-import { motion, AnimatePresence } from "framer-motion";
 
 interface ContextSummaryPopoverProps {
   isOpen: boolean;
@@ -15,6 +21,8 @@ interface ContextSummaryPopoverProps {
   ddayTitle?: string;
   ddayDaysLeft?: number | null;
   coursesCount: number;
+  activeCareerCount: number;
+  targetRole?: string;
 }
 
 export function ContextSummaryPopover({
@@ -27,112 +35,103 @@ export function ContextSummaryPopover({
   ddayTitle,
   ddayDaysLeft,
   coursesCount,
+  activeCareerCount,
+  targetRole,
 }: ContextSummaryPopoverProps) {
   if (!isOpen) return null;
 
   return (
-    <AnimatePresence>
-      <div className="absolute top-16 left-4 right-4 z-40">
-        <motion.div
-          initial={{ opacity: 0, y: -8, scale: 0.96 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -8, scale: 0.96 }}
-          transition={{ duration: 0.18, ease: "easeOut" }}
-          className="p-4 sm:p-5 rounded-2xl bg-surface border border-border shadow-xl space-y-3.5 text-xs"
-        >
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-border pb-2.5">
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-lg bg-surface border border-border text-accent-deep flex items-center justify-center shadow-xs">
-                <Sparkles className="w-3.5 h-3.5" />
-              </div>
-              <span className="font-extrabold text-foreground text-xs">
-                Data Real-Time Pengguna
-              </span>
+    <div className="absolute top-14 left-3 right-3 z-40">
+      <div className="p-4 rounded-2xl bg-surface border border-border shadow-float space-y-3 text-xs">
+        <div className="flex items-center justify-between border-b border-border pb-2.5">
+          <span className="font-bold text-foreground">
+            Konteks Tri-Mode Real-Time
+          </span>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup ringkasan konteks"
+            className="p-1.5 rounded-lg text-muted hover:text-foreground hover:bg-subtle transition-colors"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          {/* Akademik */}
+          <div className="p-2.5 rounded-xl bg-background border border-border space-y-1">
+            <div className="flex items-center gap-1.5 text-muted text-[11px] font-semibold">
+              <CheckSquare className="w-3.5 h-3.5 text-accent-deep shrink-0" />
+              <span>Akademik</span>
             </div>
-            <button
-              onClick={onClose}
-              className="p-1 rounded-lg text-muted hover:text-foreground hover:bg-background border border-transparent hover:border-border transition-colors"
-              title="Tutup"
+            <div className="font-bold text-foreground tabular-nums">
+              {activeTasksCount} tugas aktif
+            </div>
+            <div className="text-[11px] text-muted tabular-nums">
+              {coursesCount} mata kuliah terdaftar
+            </div>
+          </div>
+
+          {/* Keuangan */}
+          <div className="p-2.5 rounded-xl bg-background border border-border space-y-1">
+            <div className="flex items-center gap-1.5 text-muted text-[11px] font-semibold">
+              <Wallet className="w-3.5 h-3.5 text-[#157A57] dark:text-[#34D399] shrink-0" />
+              <span>Keuangan</span>
+            </div>
+            <div className="font-bold text-foreground truncate tabular-nums">
+              {formatCurrencyIDR(totalNetWorth)}
+            </div>
+            <div
+              className={`text-[11px] font-semibold tabular-nums ${
+                isDeficit ? "text-[#C82838] dark:text-[#FFA4AD]" : "text-[#157A57] dark:text-[#34D399]"
+              }`}
             >
-              <X className="w-3.5 h-3.5" />
-            </button>
+              {isDeficit
+                ? `Defisit ${formatCurrencyIDR(Math.abs(remainingBudget))}`
+                : `Sisa ${formatCurrencyIDR(remainingBudget)}`}
+            </div>
           </div>
 
-          {/* Grid Stats */}
-          <div className="grid grid-cols-2 gap-2.5">
-            {/* 1. D-Day Target */}
-            <div className="p-2.5 rounded-xl bg-background border border-border space-y-1">
-              <div className="flex items-center gap-1.5 text-muted text-[10px] font-bold">
-                <Trophy className="w-3 h-3 text-accent-deep" />
-                <span>Target D-Day</span>
-              </div>
-              <div className="font-extrabold text-foreground truncate">
-                {ddayTitle || "Target Belum Diatur"}
-              </div>
-              <div className="text-[10px] text-accent-deep font-bold">
-                {typeof ddayDaysLeft === "number"
-                  ? ddayDaysLeft > 0
-                    ? `H-${ddayDaysLeft}`
-                    : ddayDaysLeft === 0
-                    ? "Hari H!"
+          {/* Career */}
+          <div className="p-2.5 rounded-xl bg-background border border-border space-y-1">
+            <div className="flex items-center gap-1.5 text-muted text-[11px] font-semibold">
+              <Briefcase className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA] shrink-0" />
+              <span>Career</span>
+            </div>
+            <div className="font-bold text-foreground tabular-nums">
+              {activeCareerCount} peluang aktif
+            </div>
+            <div className="text-[11px] text-muted truncate">
+              {targetRole || "Target role belum diatur"}
+            </div>
+          </div>
+
+          {/* D-Day */}
+          <div className="p-2.5 rounded-xl bg-background border border-border space-y-1">
+            <div className="flex items-center gap-1.5 text-muted text-[11px] font-semibold">
+              <Trophy className="w-3.5 h-3.5 text-accent-deep shrink-0" />
+              <span>Target D-Day</span>
+            </div>
+            <div className="font-bold text-foreground truncate">
+              {ddayTitle || "Belum diatur"}
+            </div>
+            <div className="text-[11px] text-accent-deep font-bold tabular-nums">
+              {typeof ddayDaysLeft === "number"
+                ? ddayDaysLeft > 0
+                  ? `H-${ddayDaysLeft}`
+                  : ddayDaysLeft === 0
+                    ? "Hari H"
                     : "Selesai"
-                  : "-"}
-              </div>
-            </div>
-
-            {/* 2. Total Saldo Kas (Net Worth) */}
-            <div className="p-2.5 rounded-xl bg-background border border-border space-y-1">
-              <div className="flex items-center gap-1.5 text-muted text-[10px] font-bold">
-                <Wallet className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                <span>Saldo Kas Aktif</span>
-              </div>
-              <div className="font-extrabold text-foreground truncate">
-                {formatCurrencyIDR(totalNetWorth)}
-              </div>
-              <div
-                className={`text-[10px] font-bold ${
-                  isDeficit ? "text-red-500" : "text-emerald-600 dark:text-emerald-400"
-                }`}
-              >
-                {isDeficit
-                  ? `Defisit ${formatCurrencyIDR(Math.abs(remainingBudget))}`
-                  : `Sisa ${formatCurrencyIDR(remainingBudget)}`}
-              </div>
-            </div>
-
-            {/* 3. Tugas Aktif */}
-            <div className="p-2.5 rounded-xl bg-background border border-border space-y-1">
-              <div className="flex items-center gap-1.5 text-muted text-[10px] font-bold">
-                <CheckSquare className="w-3 h-3 text-accent-deep" />
-                <span>Beban Tugas</span>
-              </div>
-              <div className="font-extrabold text-foreground">
-                {activeTasksCount} Tugas Aktif
-              </div>
-              <div className="text-[10px] text-muted">Diurutkan AI</div>
-            </div>
-
-            {/* 4. Mata Kuliah */}
-            <div className="p-2.5 rounded-xl bg-background border border-border space-y-1">
-              <div className="flex items-center gap-1.5 text-muted text-[10px] font-bold">
-                <Calendar className="w-3 h-3 text-accent-deep" />
-                <span>Mata Kuliah</span>
-              </div>
-              <div className="font-extrabold text-foreground">
-                {coursesCount} MK Terdaftar
-              </div>
-              <div className="text-[10px] text-muted">Semester Aktif</div>
+                : "-"}
             </div>
           </div>
+        </div>
 
-          {/* Footer note */}
-          <div className="flex items-center gap-1.5 text-[10px] text-muted pt-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-            <span>Fio membaca data secara realtime dengan isolasi akun ketat.</span>
-          </div>
-        </motion.div>
+        <div className="flex items-center gap-1.5 text-[11px] text-muted pt-1">
+          <ShieldCheck className="w-3.5 h-3.5 text-[#157A57] dark:text-[#34D399] shrink-0" />
+          <span>Data dibaca langsung dari akun aktifmu dengan isolasi penuh.</span>
+        </div>
       </div>
-    </AnimatePresence>
+    </div>
   );
 }

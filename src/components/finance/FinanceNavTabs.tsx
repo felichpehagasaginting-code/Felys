@@ -41,8 +41,8 @@ export function FinanceNavTabs() {
   ];
 
   return (
-    <div className="w-full overflow-x-auto no-scrollbar pb-1">
-      <div className="flex items-center gap-1.5 p-1 bg-[#E5F2EE] dark:bg-[#21322C] rounded-2xl w-full sm:w-fit min-w-max">
+    <div className="lg:hidden w-full overflow-x-auto no-scrollbar pb-1">
+      <div className="flex items-center gap-1 p-1 bg-subtle border border-border rounded-xl w-full sm:w-fit min-w-max">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = pathname === tab.href;
@@ -53,10 +53,10 @@ export function FinanceNavTabs() {
               href={tab.href}
               aria-current={isActive ? "page" : undefined}
               className={cn(
-                "flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all select-none whitespace-nowrap",
+                "flex items-center gap-2 px-3.5 py-2 min-h-[40px] rounded-lg text-xs font-bold transition-colors select-none whitespace-nowrap",
                 isActive
-                  ? "bg-[#37B98F] text-white shadow-soft"
-                  : "text-muted hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5"
+                  ? "bg-accent-deep text-white"
+                  : "text-muted hover:text-foreground hover:bg-surface/70"
               )}
             >
               <Icon className="w-4 h-4 shrink-0" />
@@ -64,10 +64,10 @@ export function FinanceNavTabs() {
               {tab.badge !== undefined && (
                 <span
                   className={cn(
-                    "text-[10px] px-1.5 py-0.5 rounded-full font-extrabold",
+                    "text-[10px] px-1.5 py-0.5 rounded-md font-bold tabular-nums",
                     isActive
                       ? "bg-white/25 text-white"
-                      : "bg-[#FF7A85]/20 text-[#D93D4A]"
+                      : "bg-[#FFE8EA] dark:bg-[#3B1E22] text-[#C82838] dark:text-[#FFA4AD]"
                   )}
                   title="Kategori mendekati atau melewati batas budget"
                 >

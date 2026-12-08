@@ -24,6 +24,7 @@ const config: Config = {
       },      colors: {
         background: "var(--bg-primary)",
         surface: "var(--bg-surface)",
+        subtle: "var(--bg-subtle)",
         foreground: "var(--text-primary)",
         muted: "var(--text-secondary)",
         border: "var(--border-soft)",

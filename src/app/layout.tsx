@@ -27,9 +27,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Felys — Atur Waktu, Atur Uang, Tenang Aja",
+  title: "Felys: Atur Waktu, Uang, dan Karier Mahasiswa",
   description:
-    "Aplikasi produktivitas terpadu dual-mode (Akademik & Finansial) dengan asisten AI kontekstual untuk mahasiswa.",
+    "Ruang kerja terpadu Tri-Mode (Akademik, Keuangan, Career) dengan Fio AI untuk mahasiswa.",
   applicationName: "Felys",
   appleWebApp: {
     capable: true,

@@ -29,13 +29,13 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       "inline-flex items-center justify-center font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98] select-none";
 
     const variantStyles = {
-      primary: "bg-accent text-white hover:opacity-90 shadow-sm focus:ring-accent",
-      academic: "bg-[#7C5CFA] text-white hover:bg-[#6846EB] shadow-sm focus:ring-[#7C5CFA]",
-      finance: "bg-[#37B98F] text-white hover:bg-[#2CA17B] shadow-sm focus:ring-[#37B98F]",
-      career: "bg-[#3B82F6] text-white hover:bg-[#2563EB] shadow-sm focus:ring-[#3B82F6]",
-      secondary: "bg-surface border border-border text-foreground hover:bg-black/5 dark:hover:bg-white/5 shadow-soft focus:ring-accent",
-      ghost: "bg-transparent text-muted hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5 focus:ring-transparent",
-      danger: "bg-[#FF7A85] text-white hover:bg-[#FA616E] shadow-sm focus:ring-[#FF7A85]",
+      primary: "bg-accent-deep text-white hover:opacity-90 focus:ring-accent-deep",
+      academic: "bg-[#6D4AFF] text-white hover:bg-[#5B38EE] focus:ring-[#6D4AFF]",
+      finance: "bg-[#157A57] text-white hover:bg-[#116648] focus:ring-[#157A57]",
+      career: "bg-[#2563EB] text-white hover:bg-[#1D4ED8] focus:ring-[#2563EB]",
+      secondary: "bg-surface border border-border text-foreground hover:bg-subtle focus:ring-accent-deep",
+      ghost: "bg-transparent text-muted hover:text-foreground hover:bg-subtle focus:ring-transparent",
+      danger: "bg-[#C82838] text-white hover:bg-[#B02030] focus:ring-[#C82838]",
     };
 
     const sizeStyles = {

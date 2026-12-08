@@ -31,7 +31,8 @@ const initialMessages: AIChatMessage[] = [
   {
     id: "msg_init_1",
     role: "assistant",
-    content: "Hai! Aku **Fio**, asisten pintar Felys kamu. Mau cek tugas yang harus dikerjain duluan atau mau cek sisa budget hari ini?",
+    content:
+      "Halo, saya **Fio**. Kamu bisa tanya atau langsung perintahkan saya untuk mengatur tugas kuliah, mengubah saldo rekening, mencatat transaksi, atau menjadwalkan interview tanpa bentrok jadwal kelas.",
     createdAt: new Date().toISOString(),
   },
 ];

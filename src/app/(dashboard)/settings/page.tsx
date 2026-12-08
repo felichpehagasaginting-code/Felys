@@ -768,19 +768,18 @@ export default function SettingsPage() {
         <DataPortabilityCard />
 
         {/* AI Persona Info */}
-        <div className="p-6 rounded-3xl bg-gradient-to-r from-[#EDE5FF]/60 to-[#E0FBF2]/60 dark:from-[#252033] dark:to-[#1B2924] border border-[#B69CFF]/30 shadow-soft space-y-2">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-[#7C5CFA] text-white flex items-center justify-center">
+        <div className="p-6 rounded-2xl bg-surface border border-border space-y-2">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-accent-deep text-white flex items-center justify-center">
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-foreground">Fio Assistant Engine</h3>
-              <span className="text-[11px] text-muted">Powered by Google Gemini (Live API Connected)</span>
+              <h3 className="text-sm font-bold text-foreground">Fio Core AI Engine</h3>
+              <span className="text-[11px] text-muted">Google Gemini · Tri-Mode CRUD &amp; Anti-Bentrok Jadwal</span>
             </div>
           </div>
           <p className="text-xs text-muted leading-relaxed pt-1">
-            Fio terus menganalisis beban tugas dan pengeluaran kamu secara cerdas tanpa menghakimi,
-            agar kehidupan kuliah kamu tetap terkendali dan tenang.
+            Fio membaca konteks akademik, keuangan, dan karier secara real-time untuk membantu mencatat transaksi, mengatur tugas, dan mendeteksi bentrok jadwal interview terhadap kelas kuliah.
           </p>
         </div>
 

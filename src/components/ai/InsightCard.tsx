@@ -99,14 +99,12 @@ export function InsightCard({ insight }: InsightCardProps) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, ease: "easeOut" }}
+      transition={{ duration: 0.25, ease: "easeOut" }}
       className={cn(
-        "relative overflow-hidden rounded-[28px] p-5 sm:p-6 border transition-all duration-300 shadow-soft",
-        isCrossMode
-          ? "bg-gradient-to-r from-[#EDE5FF]/80 via-[#FAF9FC] to-[#E0FBF2]/80 dark:from-[#251F30] dark:via-[#1D1B22] dark:to-[#172520] border-[#B69CFF]/40"
-          : "bg-surface border-border"
+        "relative overflow-hidden rounded-2xl p-5 border transition-colors bg-surface",
+        isCrossMode ? "border-accent-deep/30" : "border-border"
       )}
     >
       {/* Soft Ambient Light Glow */}

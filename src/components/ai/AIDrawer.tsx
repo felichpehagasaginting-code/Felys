@@ -1,40 +1,27 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import {
-  Sparkles,
-  X,
   ArrowUp,
-  Bot,
-  Trash2,
-  Zap,
   Wallet,
   ListTodo,
   PiggyBank,
-  Clock,
-  Maximize2,
-  Minimize2,
-  ChevronDown,
-  Activity,
-  ShieldCheck,
-  BarChart2,
-  Target,
-  Coffee,
-  Timer,
-  Calendar,
-  ListOrdered,
-  Lightbulb,
+  Briefcase,
+  CalendarClock,
   Copy,
   Check,
+  TerminalSquare,
+  SlidersHorizontal,
+  Award,
 } from "lucide-react";
 import { useAIStore } from "@/stores/use-ai-store";
+import { useModeStore } from "@/stores/use-mode-store";
 import { useDataStore } from "@/stores/use-data-store";
 import { useCareerStore } from "@/stores/use-career-store";
 import { useAuthStore } from "@/stores/use-auth-store";
 import { triggerHaptic } from "@/lib/haptics";
 import { playPop, playWhoosh } from "@/lib/sounds";
-import { formatCurrencyIDR } from "@/lib/utils";
+import { formatCurrencyIDR, cn } from "@/lib/utils";
 import { differenceInDays } from "date-fns";
 import { FormattedMessage } from "./FormattedMessage";
 import { ContextSummaryPopover } from "./ContextSummaryPopover";
@@ -45,8 +32,15 @@ import {
   formatSkillReply,
 } from "@/lib/fio-skills-client";
 
+const THINKING_STEPS = [
+  "Membaca konteks Tri-Mode...",
+  "Menjalankan perintah pada data...",
+  "Menyusun ringkasan untukmu...",
+];
+
 export function AIDrawer() {
   const { user } = useAuthStore();
+  const { activeMode } = useModeStore();
   const {
     isDrawerOpen,
     closeDrawer,
@@ -70,44 +64,29 @@ export function AIDrawer() {
     getTotalNetWorth,
     getMonthlyBudgetSummary,
   } = useDataStore();
-  const {
-    opportunities,
-    portfolio,
-    skills,
-    targetRole,
-  } = useCareerStore();
+  const { opportunities, portfolio, skills, targetRole } = useCareerStore();
+
   const [input, setInput] = useState("");
-
-  // Mode lebar (wide) untuk membaca lebih lega di layar besar
-  const [isWideMode, setIsWideMode] = useState<boolean>(() => {
-    if (typeof window !== "undefined") {
-      return localStorage.getItem("felys_ai_wide_mode") === "true";
-    }
-    return false;
-  });
-
-  // State popover ringkasan data sesi aktif
+  const [isWideMode, setIsWideMode] = useState<boolean>(false);
+  const [isDesktopDocked, setIsDesktopDocked] = useState<boolean>(false);
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
-
-  const handleCopyMessage = async (id: string, content: string) => {
-    try {
-      await navigator.clipboard.writeText(content);
-      triggerHaptic("light");
-      setCopiedMsgId(id);
-      setTimeout(() => setCopiedMsgId((prev) => (prev === id ? null : prev)), 1800);
-    } catch {
-      // Clipboard API tidak tersedia
-    }
-  };
-
-  // Multi-step thinking rotation
   const [thinkingStep, setThinkingStep] = useState(0);
-  const thinkingTexts = [
-    "Membaca data tugas & saldo akun...",
-    "Menjalankan perintah & memperbarui data...",
-    "Menyusun jawaban terbaik untukmu...",
-  ];
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      setIsWideMode(localStorage.getItem("felys_ai_wide_mode") === "true");
+    } catch {}
+    const mq = window.matchMedia("(min-width: 1280px)");
+    const update = () => setIsDesktopDocked(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
 
   useEffect(() => {
     if (!isLoading) {
@@ -115,17 +94,60 @@ export function AIDrawer() {
       return;
     }
     const interval = setInterval(() => {
-      setThinkingStep((prev) => (prev + 1) % thinkingTexts.length);
+      setThinkingStep((prev) => (prev + 1) % THINKING_STEPS.length);
     }, 1250);
     return () => clearInterval(interval);
   }, [isLoading]);
 
-  // Konteks live untuk header + kartu skill (dihitung saat drawer dibuka)
+  // Auto-resize multi-line composer textarea
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 132)}px`;
+  }, [input]);
+
+  // Scroll & focus
+  useEffect(() => {
+    if (isDrawerOpen) {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      const t = setTimeout(() => textareaRef.current?.focus(), 140);
+      return () => clearTimeout(t);
+    }
+  }, [messages, isDrawerOpen]);
+
+  // Keyboard Escape close + lock body scroll ONLY when running as overlay (< xl)
+  useEffect(() => {
+    if (!isDrawerOpen) return;
+    if (!isDesktopDocked) {
+      window.__lenis?.stop();
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeDrawer();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      if (!isDesktopDocked) {
+        window.__lenis?.start();
+      }
+    };
+  }, [isDrawerOpen, isDesktopDocked, closeDrawer]);
+
+  useEffect(() => {
+    if (isDrawerOpen && pendingPrompt) {
+      const promptToSend = pendingPrompt;
+      clearPendingPrompt();
+      handleSendMessage(promptToSend);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isDrawerOpen, pendingPrompt]);
+
   const activeTasks = tasks.filter((t) => t.status !== "done");
+  const activeOpportunities = opportunities.filter((o) => o.stage !== "rejected");
   const liveSummary = getMonthlyBudgetSummary();
   const isFresh = messages.length <= 1;
 
-  // Hitung sisa hari D-Day jika ada
   let ddayDaysLeft: number | null = null;
   if (ddayEvent?.targetDate) {
     try {
@@ -137,145 +159,137 @@ export function AIDrawer() {
     } catch {}
   }
 
-  // Dynamic Contextual Next-Action Chips (Prioritas 4)
-  const getContextualPrompts = (): { label: string; icon: React.ComponentType<{ className?: string }> }[] => {
-    if (messages.length <= 1) {
-      return [
-        { label: "Boleh aku jajan 30000 hari ini?", icon: Wallet },
-        { label: "Buatkan rencana cicil tugas", icon: ListTodo },
-        { label: "Simulasi hemat 50% jajan", icon: PiggyBank },
-        { label: "Tips hemat makan anak kos", icon: Lightbulb },
-      ];
-    }
+  // Mode-Aware Core Command Starters
+  const starterCommands =
+    activeMode === "academic"
+      ? [
+          {
+            icon: ListTodo,
+            title: "Rencana cicil tugas",
+            desc: "Susun jadwal harian berdasarkan urgensi",
+            prompt: "Fio, buatkan rencana cicil tugas minggu ini",
+          },
+          {
+            icon: CalendarClock,
+            title: "Tambah tugas baru",
+            desc: "Buat tugas langsung ke daftar kuliah",
+            prompt: "Tambahkan tugas Ringkasan Jurnal besok jam 20:00 prioritas tinggi",
+          },
+          {
+            icon: Wallet,
+            title: "Cek jajan hari ini",
+            desc: "Validasi pengeluaran terhadap sisa budget",
+            prompt: "Fio, boleh aku jajan 25000 hari ini?",
+          },
+        ]
+      : activeMode === "finance"
+        ? [
+            {
+              icon: Wallet,
+              title: "Cek boleh jajan",
+              desc: "Hitung aman tidaknya beli 30rb hari ini",
+              prompt: "Fio, boleh aku jajan 30000 hari ini?",
+            },
+            {
+              icon: SlidersHorizontal,
+              title: "Koreksi saldo rekening",
+              desc: "Perbarui saldo dompet atau bank langsung",
+              prompt: "Tampilkan daftar rekening dan saldo aktifku saat ini",
+            },
+            {
+              icon: PiggyBank,
+              title: "Simulasi hemat 40%",
+              desc: "Proyeksi penghematan hingga akhir bulan",
+              prompt: "Fio, simulasi hemat 40% jajan bulan ini",
+            },
+          ]
+        : [
+            {
+              icon: Briefcase,
+              title: "Cek jadwal bentrok kelas",
+              desc: "Audit semua jadwal interview terhadap kuliah",
+              prompt: "Cek seluruh peluang karier aktifku, apakah ada jadwal interview yang bentrok kelas kuliah?",
+            },
+            {
+              icon: Award,
+              title: "Evaluasi kesiapan karier",
+              desc: "Rekomendasi langkah naikkan readiness score",
+              prompt: "Evaluasi kesiapan karier, portofolio, dan skill roadmap saya saat ini",
+            },
+            {
+              icon: CalendarClock,
+              title: "Catat peluang baru",
+              desc: "Simpan lowongan & cek bentrok otomatis",
+              prompt: "Catat peluang magang Frontend Intern di GoTo tahap wishlist",
+            },
+          ];
 
-    const lastAssistantMsg = [...messages].reverse().find((m) => m.role === "assistant");
-    const text = lastAssistantMsg?.content.toLowerCase() || "";
+  const quickChips =
+    activeMode === "academic"
+      ? ["Tugas paling mendesak?", "Rencana cicil minggu ini", "Boleh jajan 25rb?"]
+      : activeMode === "finance"
+        ? ["Cek sisa budget bulan ini", "Simulasi hemat 30%", "Daftar saldo rekening"]
+        : ["Cek bentrok interview & kelas", "Status pipeline karierku", "Saran proyek portofolio"];
 
-    if (
-      text.includes("jajan") ||
-      text.includes("hemat") ||
-      text.includes("budget") ||
-      text.includes("pengeluaran") ||
-      text.includes("saldo")
-    ) {
-      return [
-        { label: "Pasang Limit Jajan", icon: Zap },
-        { label: "Coba simulasi hemat 30%", icon: BarChart2 },
-        { label: "Simpan selisih ke Celengan", icon: Target },
-        { label: "Tips hemat makan & ngopi", icon: Coffee },
-      ];
-    }
+  const composerPlaceholder =
+    activeMode === "academic"
+      ? "Suruh Fio tambah tugas, atur D-Day, atau susun rencana belajar..."
+      : activeMode === "finance"
+        ? "Suruh Fio ubah saldo, catat pengeluaran, atau cek budget..."
+        : "Suruh Fio catat magang, cek bentrok kelas, atau tambah skill...";
 
-    if (
-      text.includes("tugas") ||
-      text.includes("deadline") ||
-      text.includes("urgent") ||
-      text.includes("kuliah")
-    ) {
-      return [
-        { label: "Mulai Pomodoro 25 menit", icon: Timer },
-        { label: "Rencana cicilan per hari", icon: Calendar },
-        { label: "Urutkan dari yang termudah", icon: ListOrdered },
-        { label: "Tips fokus anti-distraksi", icon: Lightbulb },
-      ];
-    }
-
-    return [
-      { label: "Boleh aku jajan 30000 hari ini?", icon: Wallet },
-      { label: "Buatkan rencana cicil tugas", icon: ListTodo },
-      { label: "Simulasi hemat 50% jajan", icon: PiggyBank },
-      { label: "Rangkum kondisi minggu ini", icon: BarChart2 },
-    ];
+  const handleCopyMessage = async (id: string, content: string) => {
+    try {
+      await navigator.clipboard.writeText(content);
+      triggerHaptic("light");
+      setCopiedMsgId(id);
+      setTimeout(() => setCopiedMsgId((prev) => (prev === id ? null : prev)), 1800);
+    } catch {}
   };
-
-  const contextualPrompts = getContextualPrompts();
-
-  const skillCards = [
-    {
-      icon: Wallet,
-      title: "Cek Jajan",
-      desc: "Boleh beli 25rb?",
-      prompt: "Fio, boleh aku jajan 25000 hari ini?",
-      iconBg: "bg-[#1F8766]",
-    },
-    {
-      icon: ListTodo,
-      title: "Rencana Tugas",
-      desc: "Cicilan per hari",
-      prompt: "Fio, buatkan rencana cicil tugas",
-      iconBg: "bg-[#7C5CFA]",
-    },
-    {
-      icon: PiggyBank,
-      title: "Simulasi Hemat",
-      desc: "Potong 50% jajan",
-      prompt: "Fio, simulasi hemat 50% jajan",
-      iconBg: "bg-[#D97706]",
-    },
-  ];
 
   const formatClock = (iso: string) => {
     try {
-      return new Date(iso).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+      return new Date(iso).toLocaleTimeString("id-ID", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      });
     } catch {
       return "";
     }
   };
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  const generateLocalFioReply = (
+    query: string,
+    pendingTasks: typeof tasks,
+    summary: ReturnType<typeof getMonthlyBudgetSummary>
+  ) => {
+    const lower = query.toLowerCase();
+    if (lower.includes("tugas") || lower.includes("urgent") || lower.includes("mepet")) {
+      const top = [...pendingTasks].sort((a, b) => b.urgencyScore - a.urgencyScore)[0];
+      if (top) {
+        return `Tugas paling mendesak saat ini adalah **${top.title}** (${top.courseName || "Kuliah"}) dengan skor urgensi **${Math.round(top.urgencyScore)}/100**.\n\nSaran Fio: Mulai cicil 25 menit memakai Timer Pomodoro di sidebar.`;
+      }
+      return "Semua tugas kuliah sudah tuntas dan belum ada tugas aktif.";
+    }
+    if (lower.includes("budget") || lower.includes("uang") || lower.includes("sisa") || lower.includes("saldo")) {
+      return `Sisa budget bulan ini **${formatCurrencyIDR(summary.remaining)}** (terpakai **${summary.overallPercentage}%**).`;
+    }
+    return "Koneksi AI sedang offline. Kamu tetap bisa cek tugas prioritas, saldo, dan pipeline karier secara lokal di Felys.";
   };
 
-  useEffect(() => {
-    if (isDrawerOpen) {
-      scrollToBottom();
-      setTimeout(() => inputRef.current?.focus(), 150);
-    }
-  }, [messages, isDrawerOpen]);
-
-  // Kunci scroll halaman belakang (termasuk Lenis) & izinkan Escape untuk menutup drawer
-  useEffect(() => {
-    if (!isDrawerOpen) return;
-    window.__lenis?.stop();
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        closeDrawer();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      window.__lenis?.start();
-    };
-  }, [isDrawerOpen, closeDrawer]);
-
-  // Handle trigger from pendingPrompt (e.g. from InsightCard "Tanya Fio")
-  useEffect(() => {
-    if (isDrawerOpen && pendingPrompt) {
-      const promptToSend = pendingPrompt;
-      clearPendingPrompt();
-      handleSendMessage(promptToSend);
-    }
-  }, [isDrawerOpen, pendingPrompt]);
-
   const handleSendMessage = async (textToSend?: string) => {
-    const query = textToSend || input;
+    const query = textToSend ?? input;
     if (!query.trim() || isLoading) return;
 
     triggerHaptic("medium");
     playPop();
 
-    // 1. Add user message
-    addMessage({
-      role: "user",
-      content: query.trim(),
-    });
+    addMessage({ role: "user", content: query.trim() });
     setInput("");
     setLoading(true);
 
-    // 2. Skill-first: intent deterministik berbasis data real (tanpa biaya LLM)
+    // Skill-first deterministic path
     const intent = detectSkillIntent(query, categories);
     if (intent) {
       let skillDone = false;
@@ -298,22 +312,17 @@ export function AIDrawer() {
         triggerHaptic("success");
         skillDone = true;
       } catch (e) {
-        // 401 (belum login / sesi kedaluwarsa) atau API down → lanjut ke LLM/fallback
         console.warn("Fio skill fallback to chat:", e);
       } finally {
         if (skillDone) {
           setLoading(false);
           return;
         }
-        // skill gagal → loading tetap jalan, lanjut ke jalur LLM di bawah
       }
     }
 
     try {
-      // Gather full realtime multi-tenant isolated context
-      const activeTasks = tasks.filter((t) => t.status !== "done");
       const summary = getMonthlyBudgetSummary();
-
       let token = "";
       if (user) {
         try {
@@ -321,21 +330,8 @@ export function AIDrawer() {
         } catch {}
       }
 
-      // Hitung jadwal kuliah hari ini (1 = Senin, ..., 7 = Minggu)
       const jsDay = new Date().getDay();
       const currentDayOfWeek = jsDay === 0 ? 7 : jsDay;
-
-      // Hitung sisa hari D-Day jika ada
-      let ddayDaysLeft: number | null = null;
-      if (ddayEvent?.targetDate) {
-        try {
-          const target = new Date(ddayEvent.targetDate);
-          target.setHours(0, 0, 0, 0);
-          const today = new Date();
-          today.setHours(0, 0, 0, 0);
-          ddayDaysLeft = differenceInDays(target, today);
-        } catch {}
-      }
 
       const userContext = {
         userProfile: {
@@ -370,7 +366,8 @@ export function AIDrawer() {
           urgencyScore: t.urgencyScore,
           priority: t.priority,
           status: t.status,
-          completedSubtasks: t.subtasks?.filter((st) => st.isDone).length ?? t.completedSubtasksCount ?? 0,
+          completedSubtasks:
+            t.subtasks?.filter((st) => st.isDone).length ?? t.completedSubtasksCount ?? 0,
           totalSubtasks: t.subtasks?.length ?? t.totalSubtasksCount ?? 0,
         })),
         accounts: (accounts || []).map((a) => ({
@@ -412,17 +409,14 @@ export function AIDrawer() {
         career: {
           targetRole: targetRole || undefined,
           portfolioCount: portfolio.length,
-          opportunities: opportunities
-            .filter((o) => o.stage !== "rejected")
-            .slice(0, 12)
-            .map((o) => ({
-              company: o.company,
-              role: o.role,
-              stage: o.stage,
-              deadline: o.deadline || null,
-              interviewDate: o.interviewDate || null,
-              estimatedStipend: o.estimatedStipend || null,
-            })),
+          opportunities: activeOpportunities.slice(0, 12).map((o) => ({
+            company: o.company,
+            role: o.role,
+            stage: o.stage,
+            deadline: o.deadline || null,
+            interviewDate: o.interviewDate || null,
+            estimatedStipend: o.estimatedStipend || null,
+          })),
           skills: skills.slice(0, 12).map((s) => ({
             name: s.name,
             level: s.level,
@@ -432,7 +426,6 @@ export function AIDrawer() {
         },
       };
 
-      // Call streaming API
       const res = await fetch("/api/ai/chat", {
         method: "POST",
         headers: {
@@ -440,7 +433,7 @@ export function AIDrawer() {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({
-          messages: [...messages, { role: "user", content: query }],
+          messages: [...messages, { role: "user", content: query.trim() }],
           context: userContext,
         }),
       });
@@ -449,33 +442,28 @@ export function AIDrawer() {
         const rateLimitMsg = await res.text();
         addMessage({
           role: "assistant",
-          content: rateLimitMsg || "Fio lagi istirahat sejenak nih. Coba lagi sebentar ya!",
+          content: rateLimitMsg || "Batas permintaan sementara tercapai. Coba lagi sebentar lagi.",
         });
         return;
       }
 
-      if (!res.ok) {
-        throw new Error("Chat response failed");
-      }
+      if (!res.ok) throw new Error("Chat response failed");
 
       const contentType = res.headers.get("content-type") || "";
-
       if (contentType.includes("application/json")) {
         const data = await res.json();
         const reply = data.reply || data.content || data.text || "";
         addMessage({
           role: "assistant",
-          content: reply.trim() || "Fio siap membantu kamu!",
+          content: reply.trim() || "Fio siap membantu.",
         });
       } else {
-        // Streaming text/plain: tampilkan chunk saat datang, simpan sekali di akhir.
         const assistantId = addMessage({ role: "assistant", content: "" }, false);
         let full = "";
 
         if (res.body) {
           const reader = res.body.getReader();
           const decoder = new TextDecoder();
-
           while (true) {
             const { done, value } = await reader.read();
             if (done) break;
@@ -487,53 +475,20 @@ export function AIDrawer() {
           full = await res.text();
         }
 
-        const finalText = full.trim() || "Fio siap membantu kamu!";
-        updateMessage(assistantId, finalText, true);
+        updateMessage(assistantId, full.trim() || "Fio siap membantu.", true);
       }
 
       triggerHaptic("success");
     } catch (error) {
-      console.warn("AI Chat error, using smart local fallback:", error);
-      const activeTasks = tasks.filter((t) => t.status !== "done");
+      console.warn("AI Chat error, using local fallback:", error);
       const summary = getMonthlyBudgetSummary();
-      const fallbackResponse = generateLocalFioReply(query, activeTasks, summary);
       addMessage({
         role: "assistant",
-        content: fallbackResponse,
+        content: generateLocalFioReply(query, activeTasks, summary),
       });
     } finally {
       setLoading(false);
     }
-  };
-
-  const generateLocalFioReply = (
-    query: string,
-    activeTasks: typeof tasks,
-    summary: ReturnType<typeof getMonthlyBudgetSummary>
-  ) => {
-    const lower = query.toLowerCase();
-
-    if (lower.includes("tugas") || lower.includes("urgent") || lower.includes("mepet")) {
-      const top = [...activeTasks].sort((a, b) => b.urgencyScore - a.urgencyScore)[0];
-      if (top) {
-        return `Tugas paling mendesak kamu saat ini adalah **${top.title}** (${top.courseName || "Kuliah"}) dengan skor urgensi **${Math.round(top.urgencyScore)}/100**.\n\nSaran Fio: Yuk cicil tugas ini sekarang selama 25 menit menggunakan Pomodoro timer!`;
-      }
-      return "Hore! Semua tugas kuliah kamu sudah beres atau belum ada tugas aktif. Istirahat sejenak ya!";
-    }
-
-    if (lower.includes("budget") || lower.includes("uang") || lower.includes("sisa") || lower.includes("saldo")) {
-      return `Total sisa budget kamu bulan ini ada **${formatCurrencyIDR(summary.remaining)}** (terpakai ${summary.overallPercentage}%).\n\nKategori dengan pemakaian tertinggi adalah **${summary.categories.sort((a, b) => b.usedPercentage - a.usedPercentage)[0]?.categoryName || "Makan & Minum"}**.`;
-    }
-
-    if (lower.includes("nongkrong") || lower.includes("jajan") || lower.includes("kopi")) {
-      const urgentCount = activeTasks.filter((t) => t.urgencyScore >= 80).length;
-      if (urgentCount >= 2) {
-        return `Hmm, minggu ini lagi ada **${urgentCount} deadline tugas yang cukup mepet**.\n\nKalau mau ngopi, saran Fio cari tempat yang tenang buat sekalian ngerjain tugas, atau seduh kopi di kos agar hemat!`;
-      }
-      return `Boleh banget! Tugas kamu masih aman terkendali. Selamat menikmati waktu luang, tapi tetap jaga pengeluaran ya!`;
-    }
-
-    return `Hai! Aku Fio, asisten cerdasmu di Felys. Aku bisa bantu cek deadline tugas kuliah, pantau sisa jatah belanja, atau rekomendasi strategi belajar kamu hari ini. Ada yang mau ditanyakan?`;
   };
 
   const handleClose = () => {
@@ -542,283 +497,267 @@ export function AIDrawer() {
     closeDrawer();
   };
 
-  return (
-    <AnimatePresence>
-      {isDrawerOpen && (
-        <>
-          {/* Backdrop */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={handleClose}
-            className="fixed inset-0 z-50 bg-black/40 dark:bg-black/60 transition-opacity"
-          />
+  if (!isDrawerOpen) return null;
 
-          {/* Crisp, Solid Side Panel */}
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Asisten AI Fio"
-            data-lenis-prevent
-            initial={{ x: "100%" }}
-            animate={{
-              x: 0,
-              width: typeof window !== "undefined" && window.innerWidth < 640
-                ? "100%"
-                : isWideMode
-                ? 640
-                : 440,
-            }}
-            exit={{ x: "100%" }}
-            transition={{ type: "spring", damping: 28, stiffness: 300 }}
-            className="fixed top-0 right-0 bottom-0 z-50 w-full sm:w-[440px] bg-surface border-l border-border shadow-2xl flex flex-col overflow-hidden transition-[width] duration-300"
-          >
-            {/* Header with Dual Live Badge & Maximize/Minimize Action */}
-            <AIChatHeader
-              activeTasksCount={activeTasks.length}
-              remainingBudget={liveSummary.remaining}
-              isDeficit={liveSummary.isDeficit}
-              isPopoverOpen={isPopoverOpen}
-              onTogglePopover={() => setIsPopoverOpen(!isPopoverOpen)}
-              isWideMode={isWideMode}
-              onToggleWideMode={() => {
-                triggerHaptic("light");
-                const next = !isWideMode;
-                setIsWideMode(next);
-                if (typeof window !== "undefined") {
-                  localStorage.setItem("felys_ai_wide_mode", String(next));
-                }
-              }}
-              isFresh={isFresh}
-              onClearMessages={clearMessages}
-              onClose={handleClose}
-            />
+  const panelWidthClass = isWideMode ? "w-full sm:w-[540px]" : "w-full sm:w-[400px]";
 
-            {/* Interactive Context Popover (Prioritas 3) */}
-            <ContextSummaryPopover
-              isOpen={isPopoverOpen}
-              onClose={() => setIsPopoverOpen(false)}
-              activeTasksCount={activeTasks.length}
-              totalNetWorth={getTotalNetWorth ? getTotalNetWorth() : 0}
-              remainingBudget={liveSummary.remaining}
-              isDeficit={liveSummary.isDeficit}
-              ddayTitle={ddayEvent?.title}
-              ddayDaysLeft={ddayDaysLeft}
-              coursesCount={courses.length}
-            />
+  const panelBody = (
+    <aside
+      role={isDesktopDocked ? "complementary" : "dialog"}
+      aria-modal={isDesktopDocked ? undefined : true}
+      aria-label="Fio AI Workspace"
+      data-lenis-prevent
+      className={cn(
+        "bg-surface border-l border-border flex flex-col overflow-hidden transition-[width] duration-300 ease-fluid",
+        isDesktopDocked
+          ? cn("sticky top-0 h-dvh shrink-0 z-20", isWideMode ? "w-[520px]" : "w-[400px]")
+          : cn("fixed inset-y-0 right-0 z-50 shadow-float", panelWidthClass)
+      )}
+    >
+      {/* 1. Operational Header */}
+      <AIChatHeader
+        activeTasksCount={activeTasks.length}
+        remainingBudget={liveSummary.remaining}
+        isDeficit={liveSummary.isDeficit}
+        activeCareerCount={activeOpportunities.length}
+        isCloudCrudActive={Boolean(user)}
+        isPopoverOpen={isPopoverOpen}
+        onTogglePopover={() => setIsPopoverOpen((prev) => !prev)}
+        isWideMode={isWideMode}
+        onToggleWideMode={() => {
+          triggerHaptic("light");
+          const next = !isWideMode;
+          setIsWideMode(next);
+          if (typeof window !== "undefined") {
+            try {
+              localStorage.setItem("felys_ai_wide_mode", String(next));
+            } catch {}
+          }
+        }}
+        isFresh={isFresh}
+        onClearMessages={clearMessages}
+        onClose={handleClose}
+      />
 
-            {/* Message Conversation Stream */}
-            <div
-              data-lenis-prevent
-              className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4 relative z-10 bg-background/50"
-            >
-              {isFresh && (
-                /* Welcome Screen + Skill Shortcut Cards */
-                <div className="flex flex-col items-center text-center pt-2 pb-1 space-y-3">
-                  <div className="w-12 h-12 rounded-2xl bg-surface border border-border flex items-center justify-center text-accent-deep shadow-xs">
-                    <Bot className="w-6 h-6" />
-                  </div>
-                  <div className="space-y-1 max-w-xs">
-                    <h4 className="text-sm font-bold text-foreground flex items-center justify-center gap-1.5">
-                      <span>Halo! Aku Fio</span>
-                      <Sparkles className="w-3.5 h-3.5 text-accent-deep" />
-                    </h4>
-                    <p className="text-xs text-muted leading-relaxed">
-                      Tanyakan apapun, atau langsung suruh Fio ubah saldo, catat transaksi, dan atur tugasmu.
-                    </p>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2 w-full">
-                    {skillCards.map((card) => (
-                      <button
-                        key={card.title}
-                        onClick={() => handleSendMessage(card.prompt)}
-                        disabled={isLoading}
-                        aria-label={`Jalan pintas: ${card.title}`}
-                        className="rounded-xl border border-border bg-surface hover:bg-background p-3 flex flex-col items-start gap-1.5 text-left transition-colors active:scale-95 disabled:opacity-50 shadow-xs"
-                      >
-                        <span className={`w-7 h-7 rounded-lg ${card.iconBg} text-white flex items-center justify-center shadow-2xs`}>
-                          <card.icon className="w-3.5 h-3.5" />
-                        </span>
-                        <span className="text-[11px] font-bold text-foreground leading-tight">
-                          {card.title}
-                        </span>
-                        <span className="text-[10px] text-muted leading-tight">
-                          {card.desc}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
+      {/* 2. Tri-Mode Live Context Popover */}
+      <ContextSummaryPopover
+        isOpen={isPopoverOpen}
+        onClose={() => setIsPopoverOpen(false)}
+        activeTasksCount={activeTasks.length}
+        totalNetWorth={getTotalNetWorth ? getTotalNetWorth() : 0}
+        remainingBudget={liveSummary.remaining}
+        isDeficit={liveSummary.isDeficit}
+        ddayTitle={ddayEvent?.title}
+        ddayDaysLeft={ddayDaysLeft}
+        coursesCount={courses.length}
+        activeCareerCount={activeOpportunities.length}
+        targetRole={targetRole}
+      />
 
-              {messages.map((msg) => {
-                const skillLabel =
-                  msg.skill === "can-i-spend"
-                    ? "Cek Jajan"
-                    : msg.skill === "plan-tasks"
-                      ? "Rencana Tugas"
-                      : msg.skill === "simulate-saving"
-                        ? "Simulasi Hemat"
-                        : null;
-                const verdictColor =
-                  msg.skill === "can-i-spend"
-                    ? msg.skillAllowed
-                      ? "#1F8766"
-                      : "#D93D4A"
-                    : "var(--accent-deep, #7C5CFA)";
-                const verdictBorder =
-                  msg.skill === "can-i-spend"
-                    ? msg.skillAllowed
-                      ? "border-emerald-500/40"
-                      : "border-red-500/40"
-                    : "border-border";
-                return (
-                  <motion.div
-                    key={msg.id}
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.15 }}
-                    className={`flex gap-2.5 ${
-                      msg.role === "user" ? "justify-end" : "justify-start"
-                    }`}
-                  >
-                    {msg.role === "assistant" && (
-                      <div className="w-6 h-6 rounded-lg bg-surface border border-border flex items-center justify-center text-accent-deep shrink-0 mt-1 shadow-xs">
-                        <Sparkles className="w-3.5 h-3.5" />
-                      </div>
-                    )}
-
-                    <div className="flex flex-col gap-1 max-w-[85%]">
-                      <div
-                        className={`rounded-2xl p-3.5 sm:p-4 text-xs leading-relaxed ${
-                          msg.role === "user"
-                            ? "bg-accent-deep text-white rounded-br-xs shadow-xs font-medium"
-                            : `bg-surface text-foreground rounded-bl-xs border ${verdictBorder} shadow-xs`
-                        }`}
-                      >
-                        {skillLabel && (
-                          <div className="flex items-center gap-1.5 mb-2 pb-2 border-b border-border">
-                            <span
-                              className="w-1.5 h-1.5 rounded-full inline-block"
-                              style={{ backgroundColor: verdictColor }}
-                            />
-                            <Zap className="w-3 h-3" style={{ color: verdictColor }} />
-                            <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: verdictColor }}>
-                              {skillLabel} • data real-time
-                            </span>
-                          </div>
-                        )}
-                        <FormattedMessage content={msg.content} isUser={msg.role === "user"} />
-                      </div>
-                      <div
-                        className={`flex items-center gap-2 text-[10px] text-muted px-1 ${
-                          msg.role === "user" ? "justify-end" : "justify-between"
-                        }`}
-                      >
-                        <span className="flex items-center gap-1">
-                          <Clock className="w-2.5 h-2.5" />
-                          {formatClock(msg.createdAt)}
-                        </span>
-                        {msg.role === "assistant" && msg.content.trim().length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => handleCopyMessage(msg.id, msg.content)}
-                            className="inline-flex items-center gap-1 text-[10px] text-muted hover:text-foreground transition-colors"
-                            title="Salin jawaban Fio"
-                            aria-label="Salin jawaban Fio"
-                          >
-                            {copiedMsgId === msg.id ? (
-                              <>
-                                <Check className="w-3 h-3 text-[#37B98F]" />
-                                <span className="text-[#37B98F] font-semibold">Disalin</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="w-3 h-3" />
-                                <span>Salin</span>
-                              </>
-                            )}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </motion.div>
-                );
-              })}
-
-              {/* Multi-step Thinking Loader */}
-              {isLoading && (
-                <div className="flex gap-2.5 items-center">
-                  <div className="w-6 h-6 rounded-lg bg-surface border border-border text-accent-deep flex items-center justify-center shrink-0 shadow-xs">
-                    <Sparkles className="w-3.5 h-3.5" />
-                  </div>
-                  <div className="bg-surface border border-border rounded-xl px-3.5 py-2 text-xs text-foreground flex items-center gap-2 shadow-xs">
-                    <span className="w-2 h-2 rounded-full bg-accent-deep animate-pulse shrink-0" />
-                    <span className="font-semibold text-foreground/90">
-                      {thinkingTexts[thinkingStep]}
-                    </span>
-                  </div>
-                </div>
-              )}
-              <div ref={messagesEndRef} />
+      {/* 3. Conversation Stream (Editorial Layout) */}
+      <div
+        data-lenis-prevent
+        className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-4 space-y-5 bg-background/60"
+      >
+        {isFresh && (
+          <div className="space-y-3 pt-1">
+            <div className="space-y-1">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-muted">
+                Perintah Cepat · Mode{" "}
+                {activeMode === "academic"
+                  ? "Akademik"
+                  : activeMode === "finance"
+                    ? "Keuangan"
+                    : "Career"}
+              </p>
+              <p className="text-xs text-muted leading-relaxed">
+                Fio membaca jadwal kuliah, saldo, dan pipeline karier secara langsung. Pilih perintah atau ketik instruksi di bawah.
+              </p>
             </div>
 
-            {/* Dynamic Contextual Next-Action Chips (Prioritas 4) */}
-            <div className="px-3.5 py-2.5 border-t border-border overflow-x-auto flex gap-1.5 no-scrollbar bg-surface">
-              {contextualPrompts.map((chip, idx) => {
-                const IconComponent = chip.icon;
+            <div className="space-y-2">
+              {starterCommands.map((cmd) => {
+                const Icon = cmd.icon;
                 return (
                   <button
-                    key={idx}
-                    onClick={() => handleSendMessage(chip.label)}
-                    aria-label={`Kirim saran: ${chip.label}`}
-                    className="shrink-0 px-3 py-1.5 rounded-full bg-background border border-border text-muted hover:text-foreground hover:border-accent-deep/50 text-[11px] font-medium transition-colors active:scale-95 shadow-2xs inline-flex items-center gap-1.5"
+                    key={cmd.title}
+                    type="button"
+                    disabled={isLoading}
+                    onClick={() => handleSendMessage(cmd.prompt)}
+                    className="w-full p-3 rounded-xl bg-surface border border-border hover:border-accent-deep/45 hover:bg-subtle/40 text-left flex items-start gap-3 transition-colors disabled:opacity-50"
                   >
-                    {IconComponent && <IconComponent className="w-3 h-3 text-accent-deep shrink-0" />}
-                    <span>{chip.label}</span>
+                    <span className="w-8 h-8 rounded-lg bg-accent-soft text-accent-deep flex items-center justify-center shrink-0 mt-0.5">
+                      <Icon className="w-4 h-4" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-xs font-bold text-foreground">
+                        {cmd.title}
+                      </span>
+                      <span className="block text-[11px] text-muted mt-0.5 leading-snug">
+                        {cmd.desc}
+                      </span>
+                    </span>
                   </button>
                 );
               })}
             </div>
+          </div>
+        )}
 
-            {/* Minimalist Input Bar */}
-            <div className="p-3.5 sm:p-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-border bg-surface">
-              <form
-                onSubmit={(e) => {
+        {messages.map((msg) => {
+          const isUser = msg.role === "user";
+          const skillLabel =
+            msg.skill === "can-i-spend"
+              ? "Cek Jajan"
+              : msg.skill === "plan-tasks"
+                ? "Rencana Tugas"
+                : msg.skill === "simulate-saving"
+                  ? "Simulasi Hemat"
+                  : null;
+
+          if (isUser) {
+            return (
+              <div key={msg.id} className="flex flex-col items-end gap-1">
+                <div className="max-w-[88%] rounded-2xl rounded-br-sm px-3.5 py-2.5 bg-subtle border border-border text-[13px] text-foreground font-medium">
+                  <FormattedMessage content={msg.content} isUser />
+                </div>
+                <span className="text-[10px] text-muted tabular-nums px-1">
+                  {formatClock(msg.createdAt)}
+                </span>
+              </div>
+            );
+          }
+
+          return (
+            <div key={msg.id} className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-md bg-accent-soft text-accent-deep flex items-center justify-center shrink-0">
+                    <TerminalSquare className="w-3 h-3" />
+                  </span>
+                  <span className="text-xs font-bold text-foreground">Fio</span>
+                  {skillLabel && (
+                    <span className="px-1.5 py-0.5 rounded-md bg-subtle border border-border text-[10px] font-semibold text-muted">
+                      {skillLabel}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 text-[10px] text-muted tabular-nums">
+                  <span>{formatClock(msg.createdAt)}</span>
+                  {msg.content.trim().length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => handleCopyMessage(msg.id, msg.content)}
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md hover:bg-subtle hover:text-foreground transition-colors"
+                      title="Salin jawaban"
+                      aria-label="Salin jawaban Fio"
+                    >
+                      {copiedMsgId === msg.id ? (
+                        <>
+                          <Check className="w-3 h-3 text-[#157A57] dark:text-[#34D399]" />
+                          <span className="text-[#157A57] dark:text-[#34D399] font-semibold">
+                            Disalin
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3" />
+                          <span>Salin</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="pl-7">
+                <FormattedMessage content={msg.content} />
+              </div>
+            </div>
+          );
+        })}
+
+        {isLoading && (
+          <div className="pl-7">
+            <div className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-surface border border-border text-xs text-muted font-medium">
+              <span className="w-2 h-2 rounded-full bg-accent-deep shrink-0" />
+              <span>{THINKING_STEPS[thinkingStep]}</span>
+            </div>
+          </div>
+        )}
+        <div ref={messagesEndRef} />
+      </div>
+
+      {/* 4. Contextual Quick Follow-up Chips */}
+      <div className="px-3.5 py-2 border-t border-border bg-surface overflow-x-auto flex items-center gap-1.5 no-scrollbar shrink-0">
+        {quickChips.map((chip) => (
+          <button
+            key={chip}
+            type="button"
+            disabled={isLoading}
+            onClick={() => handleSendMessage(chip)}
+            className="shrink-0 px-2.5 py-1.5 rounded-lg bg-background border border-border text-[11px] font-medium text-muted hover:text-foreground hover:border-accent-deep/40 transition-colors disabled:opacity-50"
+          >
+            {chip}
+          </button>
+        ))}
+      </div>
+
+      {/* 5. Multi-Line Pro Composer (Double-Bezel focal input) */}
+      <div className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-border bg-surface shrink-0">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSendMessage();
+          }}
+          className="surface-bezel"
+        >
+          <div className="surface-bezel-inner flex items-end gap-2 px-3 py-2 focus-within:border-accent-deep transition-colors">
+            <textarea
+              ref={textareaRef}
+              rows={1}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
                   handleSendMessage();
-                }}
-                className="flex items-center gap-2 bg-background border border-border rounded-full px-4 py-1.5 focus-within:ring-2 focus-within:ring-accent-deep/20 focus-within:border-accent-deep transition-all shadow-xs"
-              >
-                <input
-                  ref={inputRef}
-                  type="text"
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  placeholder="Tanya Fio atau suruh langsung (mis. 'Ubah saldo Superbank 15.558.000')..."
-                  aria-label="Ketik pertanyaan untuk Fio"
-                  className="flex-1 bg-transparent text-xs text-foreground placeholder:text-muted focus:outline-none py-1.5"
-                />
+                }
+              }}
+              placeholder={composerPlaceholder}
+              aria-label="Ketik perintah atau pertanyaan untuk Fio"
+              className="flex-1 resize-none bg-transparent text-[13px] text-foreground placeholder:text-muted focus:outline-none max-h-32 py-1 leading-relaxed"
+            />
+            <button
+              type="submit"
+              disabled={!input.trim() || isLoading}
+              aria-label="Kirim pesan ke Fio"
+              className="w-9 h-9 rounded-lg bg-accent-deep text-white flex items-center justify-center shrink-0 hover:opacity-90 active:scale-95 disabled:opacity-35 transition-all"
+            >
+              <ArrowUp className="w-4 h-4 stroke-[2.5]" />
+            </button>
+          </div>
+        </form>
+        <p className="hidden sm:block text-[10px] text-muted mt-1.5 px-1">
+          Enter untuk kirim, Shift + Enter untuk baris baru.
+        </p>
+      </div>
+    </aside>
+  );
 
-                <button
-                  type="submit"
-                  disabled={!input.trim() || isLoading}
-                  aria-label="Kirim pesan ke Fio"
-                  className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${
-                    input.trim() && !isLoading
-                      ? "bg-accent-deep text-white hover:opacity-90 shadow-xs active:scale-90"
-                      : "bg-muted/20 text-muted cursor-not-allowed"
-                  }`}
-                  title="Kirim pesan"
-                >
-                  <ArrowUp className="w-4 h-4 stroke-[2.5]" />
-                </button>
-              </form>
-            </div>
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
+  if (isDesktopDocked) {
+    return panelBody;
+  }
+
+  return (
+    <>
+      <div
+        onClick={handleClose}
+        aria-hidden="true"
+        className="fixed inset-0 z-40 bg-black/35 dark:bg-black/55 transition-opacity"
+      />
+      {panelBody}
+    </>
   );
 }

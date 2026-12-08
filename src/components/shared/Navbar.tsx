@@ -1,45 +1,40 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
-  Sparkles,
   Plus,
   Moon,
   Sun,
   Settings,
-  User,
   LogOut,
-  Layers,
   ChevronRight,
-  ExternalLink,
-  ShieldCheck,
   Timer,
   FileText,
+  StickyNote,
   Volume2,
   VolumeX,
   HelpCircle,
-  Command,
-  Cloud,
-  WifiOff,
+  Search,
+  PanelRightOpen,
+  PanelRightClose,
+  Menu,
 } from "lucide-react";
 import { ModeSwitcher } from "./ModeSwitcher";
 import { Button } from "@/components/ui/Button";
 import { IOSSlider } from "@/components/ui/IOSSlider";
-import { IOSSegmentedControl } from "@/components/ui/IOSSegmentedControl";
 import { FelysLogo } from "./FelysLogo";
-import { useModeStore, AppMode } from "@/stores/use-mode-store";
+import { useModeStore } from "@/stores/use-mode-store";
 import { useAIStore } from "@/stores/use-ai-store";
+import { useUIStore } from "@/stores/use-ui-store";
 import { useAuthStore } from "@/stores/use-auth-store";
 import { usePomodoroStore } from "@/stores/use-pomodoro-store";
 import { useThemeStore } from "@/stores/use-theme-store";
 import { useSoundStore } from "@/stores/use-sound-store";
-import { useDataStore } from "@/stores/use-data-store";
-// P10: PDF reader (unpdf, berat) hanya dimuat saat dibuka
-const PDFLectureReaderModal = dynamic(() => import("@/components/academic/PDFLectureReaderModal").then((m) => m.PDFLectureReaderModal), { ssr: false });
 import { triggerHaptic } from "@/lib/haptics";
 import { playPop } from "@/lib/sounds";
+import { cn } from "@/lib/utils";
 
 interface NavbarProps {
   onOpenQuickAdd?: () => void;
@@ -47,119 +42,115 @@ interface NavbarProps {
   onOpenHelp?: () => void;
 }
 
+function getPageBreadcrumb(pathname: string, activeMode: string): { section: string; page: string } {
+  if (pathname === "/") {
+    const label =
+      activeMode === "academic"
+        ? "Akademik"
+        : activeMode === "finance"
+          ? "Keuangan"
+          : "Career";
+    return { section: label, page: "Ringkasan" };
+  }
+  if (pathname === "/academic") return { section: "Akademik", page: "Daftar Tugas" };
+  if (pathname === "/academic/calendar") return { section: "Akademik", page: "Kalender" };
+  if (pathname === "/academic/courses") return { section: "Akademik", page: "Mata Kuliah" };
+  if (pathname === "/finance") return { section: "Keuangan", page: "Transaksi" };
+  if (pathname === "/finance/budget") return { section: "Keuangan", page: "Budget Bulanan" };
+  if (pathname === "/finance/reports") return { section: "Keuangan", page: "Laporan & Grafik" };
+  if (pathname === "/career") return { section: "Career", page: "Pipeline Peluang" };
+  if (pathname === "/career/portfolio") return { section: "Career", page: "Portofolio & CV" };
+  if (pathname === "/career/skills") return { section: "Career", page: "Skill Roadmap" };
+  if (pathname === "/settings") return { section: "Sistem", page: "Pengaturan" };
+  return { section: "Felys", page: "Ruang Kerja" };
+}
+
 export function Navbar({ onOpenQuickAdd, onOpenCommandPalette, onOpenHelp }: NavbarProps) {
-  const { activeMode, setActiveMode } = useModeStore();
-  const { toggleDrawer } = useAIStore();
+  const pathname = usePathname();
+  const { activeMode } = useModeStore();
+  const { isDrawerOpen, toggleDrawer } = useAIStore();
+  const { toggleScratchpad, setPDFReaderOpen } = useUIStore();
   const { user, signOut, cachedDisplayName } = useAuthStore();
-  const { isFirestoreReady } = useDataStore();
   const { toggleWidget, isRunning } = usePomodoroStore();
   const { resolvedTheme, toggleTheme } = useThemeStore();
   const { isSoundEnabled, toggleSound, volume, setVolume } = useSoundStore();
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [isPDFReaderOpen, setIsPDFReaderOpen] = useState(false);
-  const [isOnline, setIsOnline] = useState(true);
-  const settingsMenuRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    setIsOnline(navigator.onLine);
-    const onOnline = () => setIsOnline(true);
-    const onOffline = () => setIsOnline(false);
-    window.addEventListener("online", onOnline);
-    window.addEventListener("offline", onOffline);
-    return () => {
-      window.removeEventListener("online", onOnline);
-      window.removeEventListener("offline", onOffline);
-    };
-  }, []);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
-  const toggleSettingsMenu = () => {
-    triggerHaptic("light");
-    setIsSettingsOpen((prev) => !prev);
-  };
-
-  // Close dropdown on click outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (
-        settingsMenuRef.current &&
-        !settingsMenuRef.current.contains(event.target as Node)
-      ) {
-        setIsSettingsOpen(false);
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setIsMobileMenuOpen(false);
       }
     };
-    if (isSettingsOpen) {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsMobileMenuOpen(false);
+    };
+    if (isMobileMenuOpen) {
       document.addEventListener("mousedown", handleClickOutside);
+      document.addEventListener("keydown", handleKeyDown);
     }
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isSettingsOpen]);
+  }, [isMobileMenuOpen]);
+
+  const crumb = getPageBreadcrumb(pathname, activeMode);
+
+  const quickAddLabel =
+    activeMode === "academic"
+      ? "Tugas Baru"
+      : activeMode === "finance"
+        ? "Catat Transaksi"
+        : "Peluang Baru";
 
   return (
-    <header className="sticky top-0 z-40 w-full glass border-b border-border transition-colors duration-300 pt-[env(safe-area-inset-top,0px)] safe-top">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
-        {/* Left: Brand Logo */}
-        <Link href="/" className="flex items-center gap-2.5 group select-none shrink-0">
-          <FelysLogo className="w-8 h-8 sm:w-9 sm:h-9 transition-all duration-300 group-hover:scale-110 group-hover:rotate-6 group-hover:shadow-md" />
-          <div className="hidden xs:flex flex-col">
-            <span className="font-extrabold text-base sm:text-lg tracking-tight text-foreground flex items-center gap-1 group-hover:text-[#7C5CFA] transition-colors">
-              Felys
-              <span className="text-[9px] sm:text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-accent/15 text-accent transition-transform group-hover:scale-105">
-                AI
-              </span>
-            </span>
-          </div>
-        </Link>
+    <header className="sticky top-0 z-30 w-full glass border-b border-border pt-[env(safe-area-inset-top,0px)] safe-top select-none">
+      <div className="h-14 px-3 sm:px-5 lg:px-6 flex items-center justify-between gap-2 sm:gap-4">
+        {/* Left: Desktop Breadcrumb | Mobile Brand */}
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Link
+            href="/"
+            className="lg:hidden flex items-center gap-2 shrink-0 min-h-[44px] min-w-[44px] justify-center"
+            aria-label="Felys Beranda"
+          >
+            <FelysLogo className="w-7 h-7" />
+          </Link>
 
-        {/* Center: Persistent Mode Switcher */}
-        <div className="flex items-center shrink-0">
+          <nav aria-label="Breadcrumb" className="hidden lg:flex items-center gap-1.5 text-sm min-w-0">
+            <span className="text-muted font-medium truncate">{crumb.section}</span>
+            <ChevronRight className="w-3.5 h-3.5 text-muted/70 shrink-0" />
+            <span className="font-bold text-foreground truncate">{crumb.page}</span>
+          </nav>
+        </div>
+
+        {/* Center: Mobile-only Mode Switcher (Desktop lives in Sidebar) */}
+        <div className="lg:hidden flex items-center justify-center shrink-0">
           <ModeSwitcher />
         </div>
 
-        {/* Right: Clean Minimalist Actions */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 relative">
-          {/* Compact System Status Indicator (Nielsen #1) */}
-          <span
-            title={
-              !isOnline
-                ? "Offline — perubahan disimpan di perangkat"
-                : user
-                  ? isFirestoreReady
-                    ? "Tersinkron dengan cloud"
-                    : "Menghubungkan ke cloud..."
-                  : "Mode Tamu — data tersimpan di perangkat ini"
-            }
-            className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border bg-surface/80 text-[10px] font-semibold text-muted select-none"
-          >
-            {!isOnline ? (
-              <>
-                <WifiOff className="w-3 h-3 text-[#FF7A85]" />
-                <span>Offline</span>
-              </>
-            ) : (
-              <>
-                <Cloud className={`w-3 h-3 ${user && isFirestoreReady ? "text-[#37B98F]" : "text-muted"}`} />
-                <span>{user ? (isFirestoreReady ? "Tersinkron" : "Menyambung") : "Lokal"}</span>
-              </>
-            )}
-          </span>
-
-          {/* Command Palette Trigger (Mobile icon + Desktop pill) */}
+        {/* Right: Minimalist Action Controls (Zero Duplication) */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Command Palette Trigger */}
           {onOpenCommandPalette && (
             <button
               type="button"
               onClick={onOpenCommandPalette}
-              className="inline-flex items-center gap-1.5 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl border border-border bg-surface/70 text-[11px] font-semibold text-muted hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5 transition-colors active:scale-95"
-              title="Buka Command Palette & Pencarian Cepat (Ctrl+K)"
-              aria-label="Buka Command Palette"
+              className="inline-flex items-center justify-center gap-2 min-h-[40px] min-w-[40px] sm:min-h-[36px] sm:px-3 rounded-xl border border-border bg-surface text-xs text-muted hover:text-foreground hover:border-foreground/20 transition-colors"
+              title="Pencarian & perintah cepat (Ctrl+K)"
+              aria-label="Buka pencarian cepat"
             >
-              <Command className="w-3.5 h-3.5" />
-              <kbd className="hidden lg:inline font-mono text-[10px]">Ctrl K</kbd>
+              <Search className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
+              <span className="hidden md:inline text-xs font-medium">Cari...</span>
+              <kbd className="hidden xl:inline px-1.5 py-0.5 rounded bg-subtle font-mono text-[10px] text-muted">
+                Ctrl K
+              </kbd>
             </button>
           )}
 
-          {/* Quick Add Button (Desktop & Tablet) */}
+          {/* Single Primary Creation CTA (Desktop & Tablet) */}
           {onOpenQuickAdd && (
             <Button
               onClick={onOpenQuickAdd}
@@ -171,234 +162,193 @@ export function Navbar({ onOpenQuickAdd, onOpenCommandPalette, onOpenHelp }: Nav
                     ? "finance"
                     : "career"
               }
-              className="hidden sm:inline-flex group"
-              title={
-                activeMode === "academic"
-                  ? "Tambah Tugas Baru (Tekan N)"
-                  : activeMode === "finance"
-                    ? "Catat Keuangan Baru (Tekan N)"
-                    : "Tambah Peluang Karier Baru (Tekan N)"
-              }
+              className="hidden sm:inline-flex h-9 rounded-xl px-3.5"
+              title={`${quickAddLabel} (N)`}
             >
-              <Plus className="w-4 h-4 transition-transform duration-300 group-hover:rotate-90" />
-              <span>
-                {activeMode === "academic"
-                  ? "Tugas Baru"
-                  : activeMode === "finance"
-                    ? "Catat Uang"
-                    : "Peluang Baru"}
-              </span>
-              <kbd className="hidden xl:inline-block ml-0.5 px-1.5 py-0.5 rounded bg-white/20 text-[9px] font-mono">
-                N
-              </kbd>
+              <Plus className="w-4 h-4 shrink-0" />
+              <span>{quickAddLabel}</span>
             </Button>
           )}
 
-          {/* AI Fio Trigger Button */}
-          <button
-            onClick={toggleDrawer}
-            className="group relative flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-[#EDE5FF] to-[#E0FBF2] dark:from-[#383442] dark:to-[#26232E] border border-[#B69CFF]/40 text-[#7C5CFA] dark:text-[#B69CFF] text-xs font-semibold hover:shadow-soft hover:scale-105 active:scale-95 transition-all select-none"
-            title="Buka Asisten AI Fio (Tekan F)"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-[#7C5CFA] animate-pulse transition-transform duration-300 group-hover:rotate-12 group-hover:scale-125" />
-            <span className="hidden md:inline">Tanya Fio</span>
-            <span className="w-2 h-2 rounded-full bg-[#FF7A85] animate-ping absolute -top-0.5 -right-0.5" />
-            <span className="w-2 h-2 rounded-full bg-[#FF7A85] absolute -top-0.5 -right-0.5" />
-          </button>
-
-          {/* Help & Shortcuts Button */}
+          {/* Help Shortcut (Desktop) */}
           {onOpenHelp && (
             <button
               type="button"
               onClick={onOpenHelp}
-              className="p-1.5 sm:p-2 rounded-xl text-muted hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5 transition-all active:scale-90"
-              title="Bantuan & Daftar Pintasan (Tekan ?)"
+              className="hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-xl text-muted hover:text-foreground hover:bg-subtle transition-colors"
+              title="Daftar pintasan keyboard (?)"
               aria-label="Bantuan dan pintasan keyboard"
             >
               <HelpCircle className="w-4 h-4" />
             </button>
           )}
 
-          {/* Theme Toggle */}
+          {/* Desktop Fio Core Split-View Toggle */}
           <button
+            type="button"
             onClick={() => {
               triggerHaptic("light");
-              toggleTheme();
+              toggleDrawer();
             }}
-            className="group p-1.5 sm:p-2 rounded-xl text-muted hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5 transition-all active:scale-90"
-            title={resolvedTheme === "dark" ? "Beralih ke Mode Terang" : "Beralih ke Mode Gelap"}
-          >
-            {resolvedTheme === "dark" ? (
-              <Sun className="w-4 h-4 transition-transform duration-500 group-hover:rotate-90 group-hover:scale-110 text-amber-400" />
-            ) : (
-              <Moon className="w-4 h-4 transition-transform duration-500 group-hover:-rotate-45 group-hover:scale-110 text-[#7C5CFA]" />
+            aria-label={isDrawerOpen ? "Tutup panel Fio AI" : "Buka panel Fio AI"}
+            aria-pressed={isDrawerOpen}
+            title={isDrawerOpen ? "Tutup Fio Workspace (F)" : "Buka Fio Workspace (F)"}
+            className={cn(
+              "hidden lg:inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border text-xs font-bold transition-colors",
+              isDrawerOpen
+                ? "bg-accent-soft border-accent-deep/35 text-accent-deep"
+                : "bg-surface border-border text-foreground hover:bg-subtle"
             )}
+          >
+            {isDrawerOpen ? (
+              <PanelRightClose className="w-4 h-4 shrink-0" />
+            ) : (
+              <PanelRightOpen className="w-4 h-4 shrink-0" />
+            )}
+            <span>Fio</span>
           </button>
 
-          {/* Settings Popover Menu */}
-          <div className="relative" ref={settingsMenuRef}>
+          {/* Mobile Utility & Profile Menu (replaces Sidebar tools on < lg) */}
+          <div className="relative lg:hidden" ref={menuRef}>
             <button
-              onClick={toggleSettingsMenu}
-              className={`group p-1.5 sm:p-2 rounded-xl transition-all active:scale-90 select-none ${
-                isSettingsOpen
-                  ? "bg-[#EDE5FF] dark:bg-[#383442] text-[#7C5CFA] ring-2 ring-[#7C5CFA]/40 shadow-soft"
-                  : "text-muted hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5"
-              }`}
-              title="Pengaturan & Akun"
+              type="button"
+              onClick={() => {
+                triggerHaptic("light");
+                setIsMobileMenuOpen((prev) => !prev);
+              }}
+              aria-label="Buka menu alat dan pengaturan"
+              aria-expanded={isMobileMenuOpen}
+              className={cn(
+                "inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-xl transition-colors",
+                isMobileMenuOpen
+                  ? "bg-accent-soft text-accent-deep"
+                  : "text-muted hover:text-foreground hover:bg-subtle"
+              )}
             >
-              <Settings
-                className={`w-4 h-4 transition-transform duration-500 ease-out group-hover:rotate-180 ${
-                  isSettingsOpen ? "rotate-90 text-[#7C5CFA]" : ""
-                }`}
-              />
+              <Menu className="w-5 h-5" />
             </button>
 
-            {/* Interactive Settings Dropdown */}
-            {isSettingsOpen && (
-              <div className="absolute right-0 top-12 w-72 sm:w-80 rounded-3xl bg-white dark:bg-[#26232E] border border-border shadow-2xl p-4 space-y-3.5 z-50 animate-in fade-in zoom-in-95 duration-200 ring-1 ring-black/10">
-                {/* Profile Header */}
-                <div className="flex items-center gap-3 pb-3 border-b border-border">
-                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#7C5CFA] to-[#7FE3C0] flex items-center justify-center text-white font-extrabold text-sm shadow-soft">
-                    {user?.displayName
-                      ? user.displayName.charAt(0).toUpperCase()
-                      : user?.email
-                      ? user.email.charAt(0).toUpperCase()
-                      : "F"}
+            {isMobileMenuOpen && (
+              <div className="absolute right-0 top-12 w-72 rounded-2xl bg-surface border border-border shadow-float p-3.5 space-y-3 z-50">
+                {/* Account Header */}
+                <div className="flex items-center gap-2.5 pb-2.5 border-b border-border">
+                  <div className="w-9 h-9 rounded-full bg-accent-deep text-white flex items-center justify-center font-bold text-sm shrink-0">
+                    {(user?.displayName || cachedDisplayName || "M").charAt(0).toUpperCase()}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h4 className="text-xs font-bold text-foreground truncate">
+                    <p className="text-xs font-bold text-foreground truncate">
                       {user?.displayName || cachedDisplayName || "Mahasiswa Felys"}
-                    </h4>
-                    <p className="text-[10px] text-muted truncate">
-                      {user?.email || "Belum Masuk Akun"}
                     </p>
-                    {user ? (
-                      <span className="inline-flex items-center gap-1 text-[9px] font-bold text-[#1F8766] dark:text-[#7FE3C0]">
-                        <ShieldCheck className="w-3 h-3" /> Terhubung
-                      </span>
-                    ) : (
-                      <span className="text-[9px] text-muted">Mode Demo Lokal</span>
-                    )}
+                    <p className="text-[11px] text-muted truncate">
+                      {user?.email || "Mode lokal"}
+                    </p>
                   </div>
-                </div>
-
-                {/* Study Companion Tools in Menu */}
-                <div className="space-y-1.5">
-                  <span className="text-[10px] font-bold text-muted uppercase tracking-wider block">
-                    Alat Pendamping Studi
-                  </span>
-                  <div className="space-y-1">
-                    <button
-                      onClick={() => {
-                        triggerHaptic("light");
-                        setIsSettingsOpen(false);
-                        setIsPDFReaderOpen(true);
-                      }}
-                      className="w-full flex items-center justify-between p-2 rounded-2xl text-xs font-semibold text-foreground hover:bg-[#FAF9FC] dark:hover:bg-[#342F3E] transition-colors group/tool"
-                    >
-                      <div className="flex items-center gap-2">
-                        <FileText className="w-4 h-4 text-[#7C5CFA]" />
-                        <span>Buka PDF Lecture Reader</span>
-                      </div>
-                      <ChevronRight className="w-3.5 h-3.5 text-muted group-hover/tool:translate-x-0.5 transition-transform" />
-                    </button>
-
-                    <button
-                      onClick={() => {
-                        triggerHaptic("light");
-                        setIsSettingsOpen(false);
-                        toggleWidget();
-                      }}
-                      className="w-full flex items-center justify-between p-2 rounded-2xl text-xs font-semibold text-foreground hover:bg-[#FAF9FC] dark:hover:bg-[#342F3E] transition-colors group/tool"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Timer className="w-4 h-4 text-[#1F8766]" />
-                        <span>{isRunning ? "Buka Timer Pomodoro (Aktif)" : "Buka Timer Pomodoro"}</span>
-                      </div>
-                      <ChevronRight className="w-3.5 h-3.5 text-muted group-hover/tool:translate-x-0.5 transition-transform" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Quick Mode Toggle */}
-                <div className="space-y-1.5 pt-1 border-t border-border">
-                  <span className="text-[10px] font-bold text-muted uppercase tracking-wider block">
-                    Ganti Mode
-                  </span>
-                  <IOSSegmentedControl<AppMode>
-                    options={[
-                      {
-                        id: "academic",
-                        label: "Akademik",
-                        activeColor: "bg-[#7C5CFA]",
-                        activeTextColor: "text-white",
-                      },
-                      {
-                        id: "finance",
-                        label: "Finance",
-                        activeColor: "bg-[#7FE3C0]",
-                        activeTextColor: "text-[#0F3E30] dark:text-[#0F3E30]",
-                      },
-                      {
-                        id: "career",
-                        label: "Career",
-                        activeColor: "bg-[#3B82F6]",
-                        activeTextColor: "text-white",
-                      },
-                    ]}
-                    value={activeMode}
-                    onChange={(val) => {
-                      triggerHaptic("medium");
-                      setActiveMode(val);
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic("light");
+                      toggleTheme();
                     }}
-                    size="sm"
-                    className="w-full shadow-xs"
-                  />
+                    aria-label="Ganti tema"
+                    className="p-2 rounded-xl bg-background border border-border text-foreground"
+                  >
+                    {resolvedTheme === "dark" ? (
+                      <Sun className="w-4 h-4" />
+                    ) : (
+                      <Moon className="w-4 h-4" />
+                    )}
+                  </button>
                 </div>
 
-                {/* Apple-style Sound & Audio Feedback Controls */}
-                <div className="space-y-2 pt-1 border-t border-border">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                {/* Companion Tools */}
+                <div className="space-y-1">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted px-2">
+                    Alat Fokus
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      toggleWidget();
+                    }}
+                    className="w-full flex items-center justify-between px-2.5 py-2.5 rounded-xl text-xs font-semibold text-foreground hover:bg-subtle transition-colors"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Timer className="w-4 h-4 text-accent-deep" />
+                      <span>{isRunning ? "Timer Pomodoro (Aktif)" : "Timer Pomodoro"}</span>
+                    </span>
+                    <ChevronRight className="w-3.5 h-3.5 text-muted" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      toggleScratchpad();
+                    }}
+                    className="w-full flex items-center justify-between px-2.5 py-2.5 rounded-xl text-xs font-semibold text-foreground hover:bg-subtle transition-colors"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <StickyNote className="w-4 h-4 text-accent-deep" />
+                      <span>Catatan Cepat</span>
+                    </span>
+                    <ChevronRight className="w-3.5 h-3.5 text-muted" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      setPDFReaderOpen(true);
+                    }}
+                    className="w-full flex items-center justify-between px-2.5 py-2.5 rounded-xl text-xs font-semibold text-foreground hover:bg-subtle transition-colors"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <FileText className="w-4 h-4 text-accent-deep" />
+                      <span>PDF Lecture Reader</span>
+                    </span>
+                    <ChevronRight className="w-3.5 h-3.5 text-muted" />
+                  </button>
+                </div>
+
+                {/* Sound Control */}
+                <div className="pt-2 border-t border-border space-y-2">
+                  <div className="flex items-center justify-between px-2">
+                    <span className="flex items-center gap-2 text-xs font-semibold text-foreground">
                       {isSoundEnabled ? (
-                        <Volume2 className="w-4 h-4 text-[#7C5CFA]" />
+                        <Volume2 className="w-4 h-4 text-accent-deep" />
                       ) : (
                         <VolumeX className="w-4 h-4 text-muted" />
                       )}
-                      <span>Efek Suara (Sound FX)</span>
-                    </div>
-
-                    {/* Apple-style Switch Toggle */}
+                      <span>Efek Suara</span>
+                    </span>
                     <button
                       type="button"
+                      role="switch"
+                      aria-checked={isSoundEnabled}
                       onClick={() => {
-                        triggerHaptic("light");
                         toggleSound();
-                        if (!isSoundEnabled) {
-                          setTimeout(playPop, 50);
-                        }
+                        if (!isSoundEnabled) setTimeout(playPop, 50);
                       }}
-                      className={`w-10 h-6 flex items-center rounded-full p-1 transition-colors duration-300 ${
-                        isSoundEnabled ? "bg-[#7C5CFA]" : "bg-[#DDD8E6] dark:bg-[#383430]"
-                      }`}
+                      className={cn(
+                        "w-10 h-6 flex items-center rounded-full p-1 transition-colors",
+                        isSoundEnabled ? "bg-accent-deep" : "bg-border"
+                      )}
                     >
-                      <div
-                        className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform duration-300 ${
+                      <span
+                        className={cn(
+                          "bg-white w-4 h-4 rounded-full transition-transform",
                           isSoundEnabled ? "translate-x-4" : "translate-x-0"
-                        }`}
+                        )}
                       />
                     </button>
                   </div>
-
-                  {/* Volume Slider if sound enabled */}
                   {isSoundEnabled && (
-                    <div className="pt-1 px-1">
+                    <div className="px-2">
                       <IOSSlider
                         value={Math.round(volume * 100)}
                         min={10}
                         max={100}
                         step={5}
-                        label="Volume Efek"
+                        label="Volume"
                         formatValue={(val) => `${val}%`}
                         onChange={(val) => setVolume(val / 100)}
                       />
@@ -406,31 +356,27 @@ export function Navbar({ onOpenQuickAdd, onOpenCommandPalette, onOpenHelp }: Nav
                   )}
                 </div>
 
-                {/* Menu Items */}
-                <div className="space-y-1 pt-1">
+                {/* Settings & Auth */}
+                <div className="pt-2 border-t border-border space-y-1">
                   <Link
                     href="/settings"
-                    onClick={() => setIsSettingsOpen(false)}
-                    className="flex items-center justify-between p-2.5 rounded-2xl text-xs font-semibold text-foreground hover:bg-[#EDE5FF] dark:hover:bg-[#383442] transition-colors group/item"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="flex items-center justify-between px-2.5 py-2.5 rounded-xl text-xs font-semibold text-foreground hover:bg-subtle transition-colors"
                   >
-                    <div className="flex items-center gap-2.5">
-                      <Settings className="w-4 h-4 text-[#7C5CFA] transition-transform duration-500 group-hover/item:rotate-180" />
-                      <span>Halaman Pengaturan Penuh</span>
-                    </div>
-                    <ChevronRight className="w-3.5 h-3.5 text-muted group-hover/item:translate-x-0.5 transition-transform" />
+                    <span className="flex items-center gap-2.5">
+                      <Settings className="w-4 h-4 text-muted" />
+                      <span>Pengaturan Akun</span>
+                    </span>
+                    <ChevronRight className="w-3.5 h-3.5 text-muted" />
                   </Link>
-                </div>
-
-                {/* Footer Sign Out / Sign In */}
-                <div className="pt-2 border-t border-border">
                   {user ? (
                     <button
+                      type="button"
                       onClick={() => {
-                        triggerHaptic("medium");
-                        setIsSettingsOpen(false);
+                        setIsMobileMenuOpen(false);
                         signOut();
                       }}
-                      className="w-full flex items-center justify-center gap-2 p-2 rounded-2xl text-xs font-bold text-[#D93D4A] hover:bg-[#FFE8EA] dark:hover:bg-[#382024] transition-colors"
+                      className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold text-[#C82838] hover:bg-[#FFE8EA] dark:hover:bg-[#382024] transition-colors"
                     >
                       <LogOut className="w-3.5 h-3.5" />
                       <span>Keluar Akun</span>
@@ -438,10 +384,10 @@ export function Navbar({ onOpenQuickAdd, onOpenCommandPalette, onOpenHelp }: Nav
                   ) : (
                     <Link
                       href="/login"
-                      onClick={() => setIsSettingsOpen(false)}
-                      className="w-full flex items-center justify-center gap-2 p-2 rounded-2xl text-xs font-bold text-[#7C5CFA] hover:bg-[#EDE5FF] dark:hover:bg-[#383442] transition-colors"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="w-full flex items-center justify-center py-2.5 rounded-xl text-xs font-bold text-accent-deep hover:bg-accent-soft transition-colors"
                     >
-                      <span>Masuk / Daftar Akun</span>
+                      Masuk / Daftar Akun
                     </Link>
                   )}
                 </div>
@@ -450,11 +396,6 @@ export function Navbar({ onOpenQuickAdd, onOpenCommandPalette, onOpenHelp }: Nav
           </div>
         </div>
       </div>
-
-      <PDFLectureReaderModal
-        isOpen={isPDFReaderOpen}
-        onClose={() => setIsPDFReaderOpen(false)}
-      />
     </header>
   );
 }

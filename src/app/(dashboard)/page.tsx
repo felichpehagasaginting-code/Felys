@@ -99,7 +99,6 @@ export default function DashboardPage() {
     const { gsap, SplitText } = ensureGsap();
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ defaults: { ease: "power4.out" } });
-      tl.from(".hero-badge", { y: -16, opacity: 0, scale: 0.85, duration: 0.6 }, 0.05);
 
       if (SplitText && typeof SplitText.create === "function") {
         try {
@@ -178,138 +177,102 @@ export default function DashboardPage() {
       transition={{ duration: 0.25, ease: "easeOut" }}
       className="space-y-8 max-w-7xl mx-auto pb-12"
     >
-      {/* 1. Welcoming Hero Banner (Apple Minimalist Aesthetics) */}
+      {/* 1. Calm Editorial Header (No eyebrow pill slop, no duplicate primary CTA) */}
       <section
         ref={heroRef}
-        className="p-5 sm:p-7 lg:p-8 rounded-[32px] bg-gradient-to-br from-surface to-background border border-border shadow-soft flex flex-col lg:flex-row lg:items-center justify-between gap-6 overflow-hidden"
+        className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-border"
       >
-        <div className="space-y-2 flex-1 min-w-0">
-          <div className="hero-badge inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 text-accent text-xs font-bold">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Felys Student Space</span>
-          </div>
+        <div className="space-y-1.5 flex-1 min-w-0">
           <h1
             ref={titleRef}
-            className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight break-keep"
+            className="text-2xl sm:text-[28px] font-extrabold text-foreground tracking-tight break-keep leading-tight"
           >
             {getGreeting()},{" "}
-            <span className="inline-block whitespace-nowrap">{displayName}!</span>
+            <span className="inline-block whitespace-nowrap">{displayName}</span>
           </h1>
-          <p className="hero-sub text-xs sm:text-sm text-muted max-w-xl leading-relaxed">
+          <p className="hero-sub text-xs sm:text-sm text-muted max-w-2xl leading-relaxed tabular-nums">
             {activeMode === "academic"
-              ? `Kamu memiliki ${activeTasks.length} tugas aktif dan ${completedTodayCount} tugas tuntas. Fokus satu per satu, ya!`
+              ? `${activeTasks.length} tugas aktif dan ${completedTodayCount} tugas selesai. Prioritaskan satu per satu.`
               : activeMode === "career"
-                ? `Ada ${activeOpportunities.length} peluang karier aktif${targetRole ? ` menuju target ${targetRole}` : ""}. Pastikan jadwal tes tidak bentrok kelas kuliah!`
-                : `Total aset bersih aktifmu ${formatCurrencyIDR(totalNetWorth)}. Jaga pengeluaran tetap terkontrol hari ini.`}
+                ? `${activeOpportunities.length} peluang karier aktif${targetRole ? ` menuju target ${targetRole}` : ""}. Seluruh jadwal interview dicek otomatis terhadap kelas kuliah.`
+                : `Total aset bersih ${formatCurrencyIDR(totalNetWorth)}. Sisa anggaran bulan ini ${formatCurrencyIDR(Math.max(0, summary.remaining))}.`}
           </p>
         </div>
 
-        {/* Action Bar Pills */}
-        <div className="hero-actions flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+        {/* Mode-Specific Secondary Utilities (Primary + button lives once in Top Bar) */}
+        <div className="hero-actions flex flex-wrap items-center gap-2 shrink-0">
           {activeMode === "academic" ? (
-            <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+            <>
               <Button
                 onClick={() => setIsWorkspaceOpen(true)}
                 variant="secondary"
-                size="md"
-                className="rounded-2xl w-full sm:w-auto font-bold flex items-center gap-1.5 shadow-xs"
+                size="sm"
+                className="rounded-xl h-9 font-semibold"
                 title="Workspace Kolaborasi Tugas Kelompok"
               >
-                <FolderGit2 className="w-4 h-4 text-[#7C5CFA]" />
+                <FolderGit2 className="w-4 h-4 text-accent-deep" />
                 <span>Tugas Kelompok</span>
               </Button>
-              <Link href="/academic/calendar" className="w-full sm:w-auto">
-                <Button variant="secondary" size="md" className="rounded-2xl w-full sm:w-auto">
-                  <Clock className="w-4 h-4 text-[#7C5CFA]" />
+              <Link href="/academic/calendar">
+                <Button variant="secondary" size="sm" className="rounded-xl h-9 font-semibold">
+                  <Clock className="w-4 h-4 text-accent-deep" />
                   <span>Kalender</span>
                 </Button>
               </Link>
-              <Button
-                onClick={handleCreateTask}
-                variant="academic"
-                size="md"
-                className="rounded-2xl w-full sm:w-auto font-bold shadow-soft"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Tambah Tugas</span>
-              </Button>
-            </div>
+            </>
           ) : activeMode === "career" ? (
-            <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-              <Link href="/career/portfolio" className="w-full sm:w-auto">
-                <Button variant="secondary" size="md" className="rounded-2xl w-full sm:w-auto">
-                  <FolderKanban className="w-4 h-4 text-[#3B82F6]" />
-                  <span>Portofolio</span>
+            <>
+              <Link href="/career/portfolio">
+                <Button variant="secondary" size="sm" className="rounded-xl h-9 font-semibold">
+                  <FolderKanban className="w-4 h-4 text-accent-deep" />
+                  <span>Portofolio &amp; CV</span>
                 </Button>
               </Link>
-              <Link href="/career/skills" className="w-full sm:w-auto">
-                <Button variant="secondary" size="md" className="rounded-2xl w-full sm:w-auto">
-                  <Award className="w-4 h-4 text-[#3B82F6]" />
-                  <span>Skill</span>
+              <Link href="/career/skills">
+                <Button variant="secondary" size="sm" className="rounded-xl h-9 font-semibold">
+                  <Award className="w-4 h-4 text-accent-deep" />
+                  <span>Skill Roadmap</span>
                 </Button>
               </Link>
-              <Button
-                onClick={handleCreateOpportunity}
-                variant="career"
-                size="md"
-                className="rounded-2xl w-full sm:w-auto font-bold shadow-soft"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Peluang Baru</span>
-              </Button>
-            </div>
+            </>
           ) : (
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-              {/* Secondary Utilities Pills */}
-              <div className="grid grid-cols-2 sm:flex items-center gap-1 p-1 bg-surface/90 dark:bg-surface/60 border border-border rounded-2xl">
-                <button
-                  type="button"
-                  onClick={() => setIsSplitBillOpen(true)}
-                  className="px-3 py-2 rounded-xl text-xs font-semibold text-foreground hover:bg-black/5 dark:hover:bg-white/5 transition-all flex items-center justify-center sm:justify-start gap-1.5 active:scale-95"
-                  title="Split Bill Mahasiswa"
-                >
-                  <Users className="w-3.5 h-3.5 text-[#7C5CFA] shrink-0" />
-                  <span>Split Bill</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsScanModalOpen(true)}
-                  className="px-3 py-2 rounded-xl text-xs font-semibold text-foreground hover:bg-black/5 dark:hover:bg-white/5 transition-all flex items-center justify-center sm:justify-start gap-1.5 active:scale-95"
-                  title="Scan Struk Pengeluaran"
-                >
-                  <Camera className="w-3.5 h-3.5 text-[#1F8766] shrink-0" />
-                  <span>Scan Struk</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsRecurringModalOpen(true)}
-                  className="px-3 py-2 rounded-xl text-xs font-semibold text-foreground hover:bg-black/5 dark:hover:bg-white/5 transition-all flex items-center justify-center sm:justify-start gap-1.5 active:scale-95"
-                  title="Pengingat Tagihan & Biaya Rutin"
-                >
-                  <CalendarClock className="w-3.5 h-3.5 text-[#FF7A85] shrink-0" />
-                  <span>Tagihan</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsSavingsGoalOpen(true)}
-                  className="px-3 py-2 rounded-xl text-xs font-semibold text-foreground hover:bg-black/5 dark:hover:bg-white/5 transition-all flex items-center justify-center sm:justify-start gap-1.5 active:scale-95"
-                  title="Celengan Impian"
-                >
-                  <Target className="w-3.5 h-3.5 text-[#B69CFF] shrink-0" />
-                  <span>Celengan</span>
-                </button>
-              </div>
-
-              {/* Primary Action Button */}
-              <Button
-                onClick={() => setIsFinanceModalOpen(true)}
-                variant="finance"
-                size="md"
-                className="rounded-2xl w-full sm:w-auto font-bold shadow-soft flex items-center justify-center gap-1.5"
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setIsSplitBillOpen(true)}
+                className="h-9 px-3 rounded-xl text-xs font-semibold bg-surface border border-border text-foreground hover:bg-subtle transition-colors inline-flex items-center gap-1.5"
+                title="Split Bill Mahasiswa"
               >
-                <Plus className="w-4 h-4" />
-                <span>Catat Transaksi</span>
-              </Button>
+                <Users className="w-3.5 h-3.5 text-accent-deep shrink-0" />
+                <span>Split Bill</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsScanModalOpen(true)}
+                className="h-9 px-3 rounded-xl text-xs font-semibold bg-surface border border-border text-foreground hover:bg-subtle transition-colors inline-flex items-center gap-1.5"
+                title="Scan Struk Pengeluaran"
+              >
+                <Camera className="w-3.5 h-3.5 text-accent-deep shrink-0" />
+                <span>Scan Struk</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsRecurringModalOpen(true)}
+                className="h-9 px-3 rounded-xl text-xs font-semibold bg-surface border border-border text-foreground hover:bg-subtle transition-colors inline-flex items-center gap-1.5"
+                title="Pengingat Tagihan & Biaya Rutin"
+              >
+                <CalendarClock className="w-3.5 h-3.5 text-accent-deep shrink-0" />
+                <span>Tagihan</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsSavingsGoalOpen(true)}
+                className="h-9 px-3 rounded-xl text-xs font-semibold bg-surface border border-border text-foreground hover:bg-subtle transition-colors inline-flex items-center gap-1.5"
+                title="Celengan Impian"
+              >
+                <Target className="w-3.5 h-3.5 text-accent-deep shrink-0" />
+                <span>Celengan</span>
+              </button>
             </div>
           )}
         </div>
@@ -375,7 +338,7 @@ export default function DashboardPage() {
                 ))}
               </div>
             ) : (
-              <div className="p-12 rounded-[32px] bg-surface border border-border text-center space-y-3 shadow-soft">
+              <div className="p-12 rounded-2xl bg-surface border border-border text-center space-y-3 shadow-soft">
                 <div className="w-14 h-14 rounded-3xl bg-[#E0FBF2] text-[#1F8766] flex items-center justify-center mx-auto">
                   <Sparkles className="w-7 h-7" />
                 </div>
@@ -399,7 +362,7 @@ export default function DashboardPage() {
 
           {/* Mata Kuliah Quick Badges */}
           {courses.length > 0 && (
-            <Reveal className="p-6 rounded-[32px] bg-surface border border-border shadow-soft space-y-3">
+            <Reveal className="p-6 rounded-2xl bg-surface border border-border shadow-soft space-y-3">
               <Collapsible
                 storageKey="dash-courses"
                 header={
@@ -484,7 +447,7 @@ export default function DashboardPage() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Left: Monthly Budget & Expense Distribution */}
             <div className="lg:col-span-7 space-y-6">
-              <div className="p-6 sm:p-7 rounded-[32px] bg-surface border border-border space-y-5 shadow-soft">
+              <div className="p-6 sm:p-7 rounded-2xl bg-surface border border-border space-y-5 shadow-soft">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-border/80">
                   <div>
                     <h3 className="text-sm sm:text-base font-bold text-foreground">
@@ -638,7 +601,7 @@ export default function DashboardPage() {
                 ))}
               </div>
             ) : (
-              <div className="p-8 rounded-[32px] bg-surface border border-border text-center space-y-2">
+              <div className="p-8 rounded-2xl bg-surface border border-border text-center space-y-2">
                 <p className="text-xs text-muted italic">Belum ada transaksi yang dicatat.</p>
                 <Button
                   onClick={() => setIsFinanceModalOpen(true)}

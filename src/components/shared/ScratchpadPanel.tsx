@@ -7,10 +7,11 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 
 import { useDataStore } from "@/stores/use-data-store";
+import { useUIStore } from "@/stores/use-ui-store";
 
 export function ScratchpadPanel() {
   const { scratchpadText, updateScratchpadText } = useDataStore();
-  const [isOpen, setIsOpen] = useState(false);
+  const { isScratchpadOpen: isOpen, setScratchpadOpen: setIsOpen } = useUIStore();
   const [content, setContent] = useState("");
   const [isSaved, setIsSaved] = useState(true);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -50,29 +51,15 @@ export function ScratchpadPanel() {
     toast.success("Catatan disalin ke clipboard!");
   };
 
-  return (
-    <>
-      {/* Floating Trigger Button in bottom right */}
-      <button
-        onClick={() => {
-          triggerHaptic("light");
-          setIsOpen(!isOpen);
-        }}
-        className="fixed bottom-36 lg:bottom-5 right-5 z-40 p-3 rounded-full bg-white dark:bg-[#26232E] border border-border text-[#7C5CFA] shadow-2xl hover:scale-110 active:scale-95 transition-all duration-300 ring-1 ring-black/10 group"
-        title="Buka Papan Coret-Coret Kuliah (Sticky Notes)"
-        aria-label="Buka papan catatan cepat"
-      >
-        <StickyNote className="w-5 h-5 transition-transform duration-300 group-hover:rotate-12" />
-        {content.trim() && (
-          <span className="w-2.5 h-2.5 rounded-full bg-[#7FE3C0] border-2 border-surface absolute top-0.5 right-0.5" />
-        )}
-      </button>
+  if (!isOpen) return null;
 
-      {/* Floating Scratchpad Panel */}
-      {isOpen && (
-        <aside aria-label="Papan Catatan Cepat" className="fixed bottom-[12.5rem] lg:bottom-18 right-5 z-50 w-[90vw] sm:w-88 max-h-[70vh] bg-white dark:bg-[#26232E] border border-border rounded-3xl shadow-2xl flex flex-col overflow-hidden ring-1 ring-black/10 animate-in slide-in-from-bottom-4 duration-300">
+  return (
+    <aside
+      aria-label="Papan Catatan Cepat"
+      className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:bottom-6 right-4 sm:right-6 z-40 w-[92vw] sm:w-88 max-h-[70vh] bg-surface border border-border rounded-2xl shadow-float flex flex-col overflow-hidden"
+    >
           {/* Header */}
-          <div className="p-3.5 px-4 bg-[#FAF9FC] dark:bg-[#2F2B3A] border-b border-border flex items-center justify-between">
+          <div className="p-3.5 px-4 bg-subtle border-b border-border flex items-center justify-between">
             <div className="flex items-center gap-2">
               <StickyNote className="w-4 h-4 text-[#F59E0B]" />
               <h4 className="text-xs font-bold text-foreground">
@@ -125,12 +112,10 @@ export function ScratchpadPanel() {
           </div>
 
           {/* Quick Footer Info */}
-          <div className="p-2.5 px-4 bg-[#FAF9FC] dark:bg-[#2F2B3A] border-t border-border flex items-center justify-between text-[10px] text-muted">
-            <span>Auto-save instan lokal</span>
+          <div className="p-2.5 px-4 bg-subtle border-t border-border flex items-center justify-between text-[11px] text-muted tabular-nums">
+            <span>Auto-save otomatis</span>
             <span>{content.length} karakter</span>
           </div>
-        </aside>
-      )}
-    </>
+    </aside>
   );
 }

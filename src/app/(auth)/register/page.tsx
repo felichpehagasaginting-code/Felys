@@ -9,6 +9,7 @@ import { FirestoreService } from "@/lib/firebase/firestore-service";
 import { establishSession } from "@/lib/auth-session-client";
 import { useDataStore } from "@/stores/use-data-store";
 import { Button } from "@/components/ui/Button";
+import { FelysLogo } from "@/components/shared/FelysLogo";
 import { Mail, Lock, User, AlertCircle } from "lucide-react";
 
 export default function RegisterPage() {
@@ -108,18 +109,18 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-background">
-      <div className="w-full max-w-md p-6 sm:p-8 rounded-3xl bg-surface border border-border shadow-float space-y-6">
+    <div className="min-h-dvh flex items-center justify-center p-4 bg-background">
+      <div className="w-full max-w-md p-6 sm:p-8 rounded-2xl bg-surface border border-border shadow-card space-y-6">
         {/* Brand Header */}
-        <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#7C5CFA] to-[#7FE3C0] flex items-center justify-center mx-auto text-white font-extrabold text-xl shadow-soft">
-            F
+        <div className="text-center space-y-2.5">
+          <div className="flex justify-center">
+            <FelysLogo className="w-11 h-11" />
           </div>
           <h1 className="text-2xl font-extrabold text-foreground tracking-tight">
             Buat Akun Felys
           </h1>
           <p className="text-xs text-muted">
-            Mulai atur waktu kuliah dan anggaran keuanganmu dengan AI.
+            Mulai kelola jadwal kuliah, keuangan, dan karier bersama Fio AI.
           </p>
         </div>
 

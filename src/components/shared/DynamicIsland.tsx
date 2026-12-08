@@ -247,6 +247,11 @@ export function DynamicIsland() {
     return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
   }, [isRunning, autoPopOut, openFloatingIsland]);
 
+  // Hanya tampil mengambang saat sesi Pomodoro benar-benar aktif/berjalan (zero idle clutter)
+  if (!isRunning && !isExpanded && timeLeft === totalDuration) {
+    return null;
+  }
+
   return (
     <motion.div
       ref={islandRef}
