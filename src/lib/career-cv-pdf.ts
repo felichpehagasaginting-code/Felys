@@ -24,3 +24,29 @@ export async function exportCareerCvPdf(input: CvPdfInput): Promise<void> {
   const maxWidth = 174;
 
   // Header
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(18);
+  doc.setTextColor(28, 27, 26);
+  doc.text(input.fullName || "Mahasiswa Felys", left, y);
+  y += 6.5;
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10.5);
+  doc.setTextColor(75, 85, 99);
+  doc.text(
+    [input.targetRole, input.email].filter(Boolean).join("  |  "),
+    left,
+    y
+  );
+  y += 5;
+
+  doc.setDrawColor(59, 130, 246);
+  doc.setLineWidth(0.6);
+  doc.line(left, y, left + maxWidth, y);
+  y += 8;
+
+  const sectionHeader = (title: string) => {
+    if (y > 265) {
+      doc.addPage();
+      y = 18;
+    }
