@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import type { User } from "firebase/auth";
 import { handleAuthStateChange, useAuthStore } from "./use-auth-store";
 import { useDataStore } from "./use-data-store";
+import { useCareerStore } from "./use-career-store";
 import { FirestoreService } from "@/lib/firebase/firestore-service";
 
 const mem = new Map<string, string>();
@@ -18,6 +19,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true }));
   useAuthStore.setState({ user: null, isLoading: false, cachedDisplayName: null });
   useDataStore.setState({ accounts: [], tasks: [], transactions: [] });
+  useCareerStore.setState({ opportunities: [], portfolio: [], skills: [], targetRole: "" });
 });
 
 describe("useAuthStore — strict data isolation & no stale leak on sign-out", () => {
@@ -37,10 +39,25 @@ describe("useAuthStore — strict data isolation & no stale leak on sign-out", (
         },
       ],
     });
+    useCareerStore.setState({
+      opportunities: [
+        {
+          id: "opp_1",
+          company: "GoTo",
+          role: "Frontend Intern",
+          type: "internship",
+          stage: "applied",
+          checklist: [],
+          createdAt: "2026-01-01T00:00:00Z",
+          updatedAt: "2026-01-01T00:00:00Z",
+        },
+      ],
+    });
 
     await handleAuthStateChange(null);
 
     expect(useDataStore.getState().accounts).toEqual([]);
+    expect(useCareerStore.getState().opportunities).toEqual([]);
     expect(useAuthStore.getState().cachedDisplayName).toBeNull();
     expect(mem.get("felys_display_name")).toBeUndefined();
     expect(mem.get("felys_local_owner_uid")).toBeUndefined();
@@ -88,6 +105,7 @@ describe("useAuthStore — strict data isolation & no stale leak on sign-out", (
       .mockResolvedValue(undefined);
     vi.spyOn(FirestoreService, "syncUserProfile").mockResolvedValue(undefined);
     vi.spyOn(useDataStore.getState(), "initFirestoreSync").mockReturnValue(() => {});
+    vi.spyOn(useCareerStore.getState(), "initFirestoreSync").mockReturnValue(() => {});
 
     await handleAuthStateChange({
       uid: "uid_B",
