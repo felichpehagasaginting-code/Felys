@@ -169,3 +169,38 @@ export function OpportunityFormModal({
       const { data } = await Tesseract.recognize(file, "ind+eng");
       if (!data.text?.trim()) {
         toast.error("Teks poster tidak terbaca jelas. Coba paste manual teksnya.");
+        return;
+      }
+      setCaptureText(data.text.trim());
+      applySmartParsedText(data.text.trim());
+    } catch (err) {
+      const friendly = getUserFriendlyError(err, "membaca teks poster");
+      toast.error(friendly.title, { description: friendly.description });
+    } finally {
+      setIsOcrRunning(false);
+    }
+  };
+
+  const handleAddChecklist = () => {
+    if (!newCheckLabel.trim()) return;
+    setChecklist((prev) => [
+      ...prev,
+      { id: `chk_${Date.now()}`, label: newCheckLabel.trim(), isDone: false },
+    ]);
+    setNewCheckLabel("");
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!company.trim() || !role.trim() || isSubmitting) return;
+    setIsSubmitting(true);
+    triggerHaptic("medium");
+    try {
+      const payload = {
+        company: company.trim(),
+        role: role.trim(),
+        type,
+        stage,
+        workMode,
+        location: location.trim() || null,
+        deadline: deadline ? new Date(deadline).toISOString() : null,
