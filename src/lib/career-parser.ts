@@ -116,3 +116,33 @@ export function parseCareerOpportunityText(rawText: string): ParsedOpportunityDr
 
   const explicitCompany = text.match(/(?:perusahaan|company|instansi|penyelenggara|di|at|@)\s*[:\-]?\s*([A-Z][A-Za-z0-9 &.,'-]{1,45})/);
   if (explicitCompany) {
+    company = explicitCompany[1].split(/[,\n|•]/)[0].trim();
+  }
+
+  const explicitRole = text.match(/(?:posisi|role|lowongan|program|dibutuhkan|hiring)\s*[:\-]?\s*([^\n,|•]{3,70})/i);
+  if (explicitRole) {
+    role = explicitRole[1].trim();
+  }
+
+  const lines = text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l.length >= 3 && !l.startsWith("http"));
+
+  if (!role && lines.length > 0) {
+    role = lines[0].slice(0, 80);
+  }
+  if (!company) {
+    const atSplit = role.match(/(.+?)\s+(?:di|at|@|-|–)\s+([A-Z][A-Za-z0-9 &.]{2,40})/i);
+    if (atSplit) {
+      role = atSplit[1].trim();
+      company = atSplit[2].trim();
+    } else if (lines.length > 1) {
+      company = lines[1].slice(0, 60);
+    } else {
+      company = "Instansi / Perusahaan";
+    }
+  }
+
+  // 6. Checklist berkas otomatis
+  const checklistDefs: { key: string; regex: RegExp; label: string }[] = [
