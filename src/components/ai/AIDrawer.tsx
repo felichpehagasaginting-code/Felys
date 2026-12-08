@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useDataStore } from "@/stores/use-data-store";
+import { useCareerStore } from "@/stores/use-career-store";
 import { useAuthStore } from "@/stores/use-auth-store";
 import { triggerHaptic } from "@/lib/haptics";
 import { playPop, playWhoosh } from "@/lib/sounds";
@@ -69,6 +70,12 @@ export function AIDrawer() {
     getTotalNetWorth,
     getMonthlyBudgetSummary,
   } = useDataStore();
+  const {
+    opportunities,
+    portfolio,
+    skills,
+    targetRole,
+  } = useCareerStore();
   const [input, setInput] = useState("");
 
   // Mode lebar (wide) untuk membaca lebih lega di layar besar
@@ -402,6 +409,27 @@ export function AIDrawer() {
             type: d.type,
             description: d.description,
           })),
+        career: {
+          targetRole: targetRole || undefined,
+          portfolioCount: portfolio.length,
+          opportunities: opportunities
+            .filter((o) => o.stage !== "rejected")
+            .slice(0, 12)
+            .map((o) => ({
+              company: o.company,
+              role: o.role,
+              stage: o.stage,
+              deadline: o.deadline || null,
+              interviewDate: o.interviewDate || null,
+              estimatedStipend: o.estimatedStipend || null,
+            })),
+          skills: skills.slice(0, 12).map((s) => ({
+            name: s.name,
+            level: s.level,
+            loggedHours: s.loggedHours,
+            targetHours: s.targetHours,
+          })),
+        },
       };
 
       // Call streaming API
