@@ -205,3 +205,33 @@ export const useCareerStore = create<CareerState>((set, get) => ({
       id: `port_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       createdAt: nowIso,
       updatedAt: nowIso,
+    };
+    const next = [item, ...get().portfolio];
+    set({ portfolio: next });
+    saveLocal(KEYS.portfolio, next);
+    const uid = getCurrentUserId();
+    if (uid) {
+      await CareerRepo.savePortfolio(uid, item);
+    }
+    return item;
+  },
+
+  updatePortfolioItem: async (id, updates) => {
+    const nowIso = new Date().toISOString();
+    let target: PortfolioItem | undefined;
+    const next = get().portfolio.map((p) => {
+      if (p.id !== id) return p;
+      target = { ...p, ...updates, updatedAt: nowIso };
+      return target;
+    });
+    set({ portfolio: next });
+    saveLocal(KEYS.portfolio, next);
+    const uid = getCurrentUserId();
+    if (uid && target) {
+      await CareerRepo.savePortfolio(uid, target);
+    }
+  },
+
+  deletePortfolioItem: async (id) => {
+    const next = get().portfolio.filter((p) => p.id !== id);
+    set({ portfolio: next });
