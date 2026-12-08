@@ -246,3 +246,33 @@ export function OpportunityCard({ opportunity, onEdit }: OpportunityCardProps) {
             <option value="rejected">Tahap: Ditolak</option>
           </select>
 
+          {opportunity.stage === "accepted" &&
+            opportunity.estimatedStipend &&
+            opportunity.estimatedStipend > 0 &&
+            !opportunity.stipendSyncedToFinance && (
+              <button
+                type="button"
+                disabled={isSyncingFinance}
+                onClick={handleSyncStipendToFinance}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#37B98F] text-white text-[11px] font-bold hover:opacity-90 disabled:opacity-50"
+              >
+                <Wallet className="w-3.5 h-3.5" />
+                <span>Catat Uang Saku ke Keuangan</span>
+              </button>
+            )}
+        </div>
+      </div>
+
+      <ConfirmDialog
+        isOpen={isConfirmDelete}
+        onClose={() => setIsConfirmDelete(false)}
+        onConfirm={async () => {
+          await deleteOpportunity(opportunity.id);
+          toast.info(`Peluang "${opportunity.role}" dihapus.`);
+        }}
+        title="Hapus Peluang Karier?"
+        description={`Lamaran "${opportunity.role}" di ${opportunity.company} akan dihapus dari pipeline.`}
+      />
+    </>
+  );
+}
