@@ -1361,3 +1361,76 @@ export function createFioCrudTools(
         }
         if (!confirmed) {
           return {
+            ok: false,
+            needsConfirmation: true,
+            message: `Tanyakan konfirmasi dulu ke user sebelum menghapus peluang "${resolved.item.label}".`,
+          };
+        }
+        await userRef.collection("career_opportunities").doc(resolved.item.id).delete();
+        const msg = `Peluang karier **${resolved.item.label}** berhasil dihapus.`;
+        onMutation?.(msg);
+        return { ok: true, deletedId: resolved.item.id, label: resolved.item.label };
+      },
+    }),
+
+    manage_career_portfolio_and_skill: tool({
+      description:
+        "Menambah, memperbarui, atau menghapus item Portofolio (proyek/sertifikat/organisasi/prestasi) maupun target Skill karier.",
+      parameters: z.object({
+        target: z.enum(["portfolio", "skill"]),
+        action: z.enum(["create", "update", "delete"]),
+        name: z.string().min(1).max(150).describe("Judul portofolio atau nama skill"),
+        category: z.string().max(60).optional().describe("Kategori (portfolio: project/certificate/organization/achievement; skill: Frontend/Backend/Data/UI-UX/Umum)"),
+        description: z.string().max(500).optional().describe("Ringkasan / dampak proyek (khusus portfolio)"),
+        impactMetric: z.string().max(160).optional().describe("Dampak terukur (khusus portfolio)"),
+        linkUrl: z.string().max(300).optional().describe("Tautan GitHub/Demo/Sertifikat (khusus portfolio)"),
+        level: z.enum(["learning", "practicing", "job_ready"]).optional().describe("Level skill"),
+        targetHours: z.number().int().min(1).max(500).optional().describe("Target jam latihan skill"),
+        addLoggedHours: z.number().min(0).max(200).optional().describe("Tambah jam latihan skill"),
+        confirmed: z.boolean().optional().describe("Wajib true untuk action=delete setelah konfirmasi user"),
+      }),
+      execute: async ({
+        target,
+        action,
+        name,
+        category,
+        description,
+        impactMetric,
+        linkUrl,
+        level,
+        targetHours,
+        addLoggedHours,
+        confirmed,
+      }) => {
+        const nowIso = new Date().toISOString();
+
+        if (target === "portfolio") {
+          if (action === "create") {
+            const validCat = ["project", "certificate", "organization", "achievement"].includes(
+              category || ""
+            )
+              ? category
+              : "project";
+            const ref = userRef.collection("career_portfolio").doc(`port_${Date.now()}`);
+            await ref.set({
+              title: name.trim(),
+              category: validCat,
+              description: description?.trim() || "Proyek portofolio mahasiswa",
+              impactMetric: impactMetric?.trim() || null,
+              linkUrl: linkUrl?.trim() || null,
+              skills: [],
+              createdAt: nowIso,
+              updatedAt: nowIso,
+            });
+            const msg = `Portofolio **${name.trim()}** berhasil ditambahkan.`;
+            onMutation?.(msg);
+            return { ok: true, id: ref.id, title: name.trim(), category: validCat };
+          }
+
+          const items = await loadCollection("career_portfolio", "title");
+          const resolved = resolveByNameOrId(items, name);
+          if (resolved.status !== "found") {
+            return { ok: false, error: `Item portofolio "${name}" tidak ditemukan.` };
+          }
+
+          if (action === "update") {
