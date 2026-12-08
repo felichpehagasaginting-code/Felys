@@ -76,3 +76,42 @@ export default function CareerPortfolioPage() {
     setDescription("");
     setImpact("");
     setSkillsInput("");
+    setLink("");
+    setIsAddOpen(false);
+    toast.success("Item portofolio berhasil disimpan!");
+  };
+
+  const handlePromoteTask = async (taskId: string) => {
+    const task = tasks.find((t) => t.id === taskId);
+    if (!task) return;
+    await addPortfolioItem({
+      title: task.title,
+      category: "project",
+      organization: task.courseName || "Proyek Kuliah",
+      period: new Date(task.updatedAt || task.deadline).toLocaleDateString("id-ID", {
+        month: "short",
+        year: "numeric",
+      }),
+      description:
+        task.description ||
+        `Menyelesaikan proyek mata kuliah ${task.courseName || "Kuliah"} dengan estimasi ${task.estimatedHours || 2} jam kerja.`,
+      skills: task.courseName ? [task.courseName] : [],
+      sourceTaskId: task.id,
+    });
+    toast.success(`Tugas "${task.title}" dipromosikan ke Portofolio!`);
+  };
+
+  const handleDownloadCv = async () => {
+    setIsExportingPdf(true);
+    try {
+      await exportCareerCvPdf({
+        fullName: user?.displayName || cachedDisplayName || "Mahasiswa Felys",
+        email: user?.email || undefined,
+        targetRole,
+        portfolio,
+        skills,
+        courses,
+      });
+      toast.success("Ringkasan CV ATS (PDF) berhasil diunduh!");
+    } catch {
+      toast.error("Gagal membuat PDF CV.");
