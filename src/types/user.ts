@@ -3,7 +3,7 @@ export interface UserProfile {
   name: string;
   email: string;
   photoURL?: string | null;
-  activeMode: "academic" | "finance";
+  activeMode: "academic" | "finance" | "career";
   theme: "light" | "dark";
   /** P3: true bila user menyelesaikan/melewati wizard onboarding. */
   hasOnboarded?: boolean;
