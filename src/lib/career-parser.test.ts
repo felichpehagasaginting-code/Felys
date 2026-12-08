@@ -14,3 +14,19 @@ describe("parseCareerOpportunityText", () => {
 
     const res = parseCareerOpportunityText(sample);
     expect(res.type).toBe("internship");
+    expect(res.workMode).toBe("remote");
+    expect(res.company).toContain("Tokopedia");
+    expect(res.estimatedStipend).toBe(3_500_000);
+    expect(res.applyUrl).toBe("https://careers.tokopedia.com/intern");
+    expect(res.deadline).toBeTruthy();
+    expect(res.checklist.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("detects scholarship type accurately", () => {
+    const res = parseCareerOpportunityText(
+      "Beasiswa Djarum Plus 2026 - wajib esai & surat rekomendasi. Deadline 2026-12-30."
+    );
+    expect(res.type).toBe("scholarship");
+    expect(res.deadline).toContain("2026-12-30");
+  });
+});
