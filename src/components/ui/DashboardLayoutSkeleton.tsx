@@ -4,7 +4,7 @@ import React from "react";
 import { Skeleton, TaskCardSkeleton, TransactionRowSkeleton, ChartSkeleton, MetricCardSkeleton } from "@/components/ui/Skeleton";
 
 interface DashboardLayoutSkeletonProps {
-  mode?: "academic" | "finance";
+  mode?: "academic" | "finance" | "career";
 }
 
 export function DashboardLayoutSkeleton({ mode = "academic" }: DashboardLayoutSkeletonProps) {
