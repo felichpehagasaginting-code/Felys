@@ -69,3 +69,39 @@ export default function CareerSkillsPage() {
           <h1 className="text-xl sm:text-3xl font-extrabold text-foreground tracking-tight flex items-center gap-2">
             <Award className="w-6 h-6 sm:w-7 sm:h-7 text-[#3B82F6]" />
             <span>Skill Roadmap &amp; Readiness</span>
+          </h1>
+          <p className="text-xs sm:text-sm text-muted mt-0.5">
+            Pantau jam latihan dan kesiapanmu menuju target magang atau pekerjaan pertama.
+          </p>
+        </div>
+
+        <Button
+          type="button"
+          size="sm"
+          variant="career"
+          onClick={() => setIsAddOpen(true)}
+          className="rounded-2xl text-xs font-bold"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Tambah Skill</span>
+        </Button>
+      </div>
+
+      {/* Target Role + Readiness Breakdown */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <form
+          onSubmit={handleSaveRole}
+          className="lg:col-span-5 p-5 rounded-3xl bg-surface border border-border shadow-soft space-y-3"
+        >
+          <label className="text-xs font-extrabold uppercase tracking-wider text-muted flex items-center gap-1.5">
+            <Target className="w-3.5 h-3.5 text-[#3B82F6]" />
+            <span>Target Peran Karier</span>
+          </label>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={roleDraft}
+              onChange={(e) => setRoleDraft(e.target.value)}
+              placeholder="Contoh: Frontend Engineer / Data Analyst"
+              className="flex-1 bg-[#FAF9FC] dark:bg-[#2F2B3A] border border-border rounded-xl px-3 py-2 text-xs font-semibold text-foreground"
+            />
