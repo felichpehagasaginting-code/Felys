@@ -229,3 +229,36 @@ export default function CareerPipelinePage() {
                   : {
                       label: "Buka Explore Peluang",
                       onClick: () => setViewTab("explore"),
+                    }
+              }
+            />
+          )}
+        </>
+      ) : (
+        /* Tab Explore Peluang Publik (Legal API) */
+        <div className="space-y-4">
+          <div className="p-4 rounded-2xl bg-[#E8F1FF]/60 dark:bg-[#1C283B] border border-[#3B82F6]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="text-xs">
+              <p className="font-bold text-foreground">Explore Peluang Legal (Remotive Public API &amp; Kurasi)</p>
+              <p className="text-muted mt-0.5">
+                Klik <b>Simpan ke Wishlist</b> untuk langsung memasukkannya ke Pipeline pribadimu.
+              </p>
+            </div>
+            <div className="relative w-full sm:w-64">
+              <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={exploreQuery}
+                onChange={(e) => setExploreQuery(e.target.value)}
+                placeholder="Filter role (Frontend, Data, Design)..."
+                className="w-full bg-surface border border-border rounded-xl pl-9 pr-3 py-2 text-xs text-foreground"
+              />
+            </div>
+          </div>
+
+          {isLoadingExplore ? (
+            <div className="py-12 flex items-center justify-center gap-2 text-xs text-muted">
+              <Loader2 className="w-4 h-4 animate-spin text-[#3B82F6]" />
+              <span>Memuat daftar peluang publik...</span>
+            </div>
+          ) : (
