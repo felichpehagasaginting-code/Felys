@@ -60,3 +60,34 @@ export function OpportunityCard({ opportunity, onEdit }: OpportunityCardProps) {
   const stageInfo = STAGE_CONFIG[opportunity.stage];
   const classConflicts = detectClassScheduleConflicts(
     opportunity.interviewDate,
+    courses,
+    opportunity.interviewDurationMinutes || 60
+  );
+
+  const doneCount = opportunity.checklist.filter((c) => c.isDone).length;
+  const totalCount = opportunity.checklist.length;
+
+  const handleSyncStipendToFinance = async () => {
+    if (!opportunity.estimatedStipend || opportunity.estimatedStipend <= 0 || isSyncingFinance) {
+      return;
+    }
+    setIsSyncingFinance(true);
+    try {
+      const incomeCat =
+        categories.find(
+          (c) =>
+            c.type === "income" &&
+            (c.name.toLowerCase().includes("gaji") ||
+              c.name.toLowerCase().includes("beasiswa"))
+        ) || categories.find((c) => c.type === "income");
+
+      await addTransaction({
+        type: "income",
+        amount: opportunity.estimatedStipend,
+        categoryId: incomeCat?.id || "cat_income_salary",
+        categoryName: incomeCat?.name || "Gaji / Magang",
+        note: `Uang saku ${opportunity.role} — ${opportunity.company}`,
+        date: new Date().toISOString(),
+      });
+      await updateOpportunity(opportunity.id, { stipendSyncedToFinance: true });
+      triggerHaptic("success");
