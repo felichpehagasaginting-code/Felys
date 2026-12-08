@@ -238,3 +238,38 @@ export function OpportunityFormModal({
         >
           <div className="space-y-3 pt-1 max-h-[75vh] overflow-y-auto px-0.5">
             {/* Smart Capture Toggle */}
+            {!opportunityToEdit && (
+              <div className="rounded-2xl border border-[#3B82F6]/30 bg-[#E8F1FF]/50 dark:bg-[#1C283B]/70 p-3 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowSmartCapture((v) => !v)}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2563EB] dark:text-[#60A5FA]"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Smart Capture (Paste Info WA/IG atau Scan Poster)</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isOcrRunning}
+                    onClick={() => ocrInputRef.current?.click()}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-surface border border-border text-[11px] font-bold text-foreground hover:bg-black/5 disabled:opacity-50"
+                  >
+                    {isOcrRunning ? (
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <Camera className="w-3 h-3 text-[#3B82F6]" />
+                    )}
+                    <span>{isOcrRunning ? "Membaca..." : "OCR Poster"}</span>
+                  </button>
+                  <input
+                    ref={ocrInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePosterOcr}
+                    className="hidden"
+                  />
+                </div>
+
+                {showSmartCapture && (
+                  <div className="space-y-2">
