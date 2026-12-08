@@ -376,3 +376,37 @@ export function OpportunityFormModal({
                   <label className="block text-xs font-bold text-foreground mb-1">
                     Deadline Daftar (Opsional)
                   </label>
+                  <input
+                    type="datetime-local"
+                    value={deadline}
+                    onChange={(e) => setDeadline(e.target.value)}
+                    className="w-full bg-[#FAF9FC] dark:bg-[#2F2B3A] border border-border rounded-xl px-3 py-2 text-xs text-foreground"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-foreground mb-1">
+                    Jadwal Tes / Interview
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={interviewDate}
+                    onChange={(e) => setInterviewDate(e.target.value)}
+                    className="w-full bg-[#FAF9FC] dark:bg-[#2F2B3A] border border-border rounded-xl px-3 py-2 text-xs text-foreground"
+                  />
+                </div>
+              </div>
+
+              {/* LIVE Class Schedule Conflict Guard */}
+              {classConflicts.length > 0 && (
+                <div
+                  role="alert"
+                  className="p-3 rounded-2xl bg-[#FFF1F2] dark:bg-[#3A1E24] border border-[#FF7A85]/60 text-xs space-y-1"
+                >
+                  <p className="font-bold text-[#D93D4A] dark:text-[#FF9AA2] flex items-center gap-1.5">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>Jadwal ini nabrak jadwal kuliahmu!</span>
+                  </p>
+                  {classConflicts.map((c, idx) => (
+                    <p key={idx} className="text-[11px] text-foreground/90">
+                      • <b>{c.courseName}</b> jam {c.startTime}–{c.endTime}
+                      {c.room ? ` @ ${c.room}` : ""}
