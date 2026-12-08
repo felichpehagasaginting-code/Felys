@@ -479,3 +479,37 @@ export function OpportunityFormModal({
                       </label>
                       <button
                         type="button"
+                        onClick={() =>
+                          setChecklist((prev) => prev.filter((c) => c.id !== item.id))
+                        }
+                        className="text-muted hover:text-[#FF7A85]"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={newCheckLabel}
+                    onChange={(e) => setNewCheckLabel(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleAddChecklist();
+                      }
+                    }}
+                    placeholder="Tambah syarat berkas..."
+                    className="flex-1 bg-surface border border-border rounded-xl px-2.5 py-1.5 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddChecklist}
+                    className="px-2.5 py-1.5 rounded-xl bg-[#E8F1FF] dark:bg-[#1E2B42] text-[#3B82F6] text-xs font-bold"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
