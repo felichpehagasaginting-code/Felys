@@ -24,3 +24,30 @@ const sampleCourses: Course[] = [
 describe("detectClassScheduleConflicts", () => {
   it("detects overlap when interview clashes with Tuesday class schedule", () => {
     // 2026-12-08 adalah hari Selasa (dayOfWeek = 2)
+    const conflicts = detectClassScheduleConflicts("2026-12-08T13:00:00", sampleCourses, 60);
+    expect(conflicts).toHaveLength(1);
+    expect(conflicts[0].courseName).toBe("Security Networking");
+    expect(conflicts[0].startTime).toBe("12:30");
+  });
+
+  it("returns empty array when interview is outside class hours", () => {
+    const conflicts = detectClassScheduleConflicts("2026-12-08T16:00:00", sampleCourses, 60);
+    expect(conflicts).toHaveLength(0);
+  });
+
+  it("suggests free slots around class hours", () => {
+    const slots = suggestFreeSlotsForDay("2026-12-08T13:00:00", sampleCourses, 60);
+    expect(slots).toContain("08:00–12:30");
+    expect(slots).toContain("15:00–20:00");
+  });
+});
+
+describe("calculateCareerReadiness & Tri-Mode Insights", () => {
+  it("computes bounded 0-100 readiness score", () => {
+    const res = calculateCareerReadiness(
+      [
+        {
+          id: "o1",
+          company: "GoTo",
+          role: "Frontend Intern",
+          type: "internship",
