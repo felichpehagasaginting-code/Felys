@@ -146,6 +146,31 @@ service cloud.firestore {
           && (!("content" in request.resource.data) || (request.resource.data.content is string && request.resource.data.content.size() <= 50000));
         allow delete: if isOwner(userId);
       }
+
+      match /career_opportunities/{oppId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isShortString(request.resource.data.company, 150)
+          && isShortString(request.resource.data.role, 200)
+          && request.resource.data.stage in ["wishlist", "applied", "test_interview", "offer", "accepted", "rejected"];
+        allow delete: if isOwner(userId);
+      }
+
+      match /career_portfolio/{itemId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isShortString(request.resource.data.title, 200)
+          && request.resource.data.category in ["project", "organization", "certificate", "award"];
+        allow delete: if isOwner(userId);
+      }
+
+      match /career_skills/{skillId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isShortString(request.resource.data.name, 120)
+          && request.resource.data.level in ["beginner", "intermediate", "job_ready"];
+        allow delete: if isOwner(userId);
+      }
     }
   }
 }
