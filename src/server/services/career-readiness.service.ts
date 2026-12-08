@@ -126,3 +126,35 @@ export function detectClassScheduleConflicts(
           endTime: sched.endTime,
           room: sched.room,
         });
+      }
+    }
+  }
+
+  return conflicts;
+}
+
+/**
+ * Menyarankan slot waktu bebas kuliah (antara 08:00–20:00) pada hari yang sama
+ * agar mahasiswa bisa memilih jadwal interview/tes yang tidak nabrak kelas.
+ */
+export function suggestFreeSlotsForDay(
+  eventDateIso: string | null | undefined,
+  courses: Course[],
+  durationMinutes = 60
+): string[] {
+  if (!eventDateIso) return [];
+  const parsed = extractEventDayAndMinutes(eventDateIso);
+  if (!parsed) return [];
+
+  const targetDay = parsed.dayOfWeek;
+  const busy: { start: number; end: number }[] = [];
+
+  for (const course of courses) {
+    for (const sched of course.schedules || []) {
+      if (sched.dayOfWeek !== targetDay) continue;
+      const s = parseTimeToMinutes(sched.startTime);
+      const e = parseTimeToMinutes(sched.endTime);
+      if (s !== null && e !== null) busy.push({ start: s, end: e });
+    }
+  }
+
