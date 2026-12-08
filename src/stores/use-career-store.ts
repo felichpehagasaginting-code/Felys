@@ -57,3 +57,33 @@ interface CareerState {
   updateSkill: (id: string, updates: Partial<CareerSkill>) => Promise<void>;
   logSkillHours: (id: string, deltaHours: number) => Promise<void>;
   deleteSkill: (id: string) => Promise<void>;
+}
+
+export const useCareerStore = create<CareerState>((set, get) => ({
+  opportunities: loadLocal<CareerOpportunity[]>(KEYS.opportunities, []),
+  portfolio: loadLocal<PortfolioItem[]>(KEYS.portfolio, []),
+  skills: loadLocal<CareerSkill[]>(KEYS.skills, []),
+  targetRole: loadLocal<string>(KEYS.targetRole, "Software Engineer / Tech Intern"),
+  isFirestoreReady: false,
+
+  initFirestoreSync: (userId: string) => {
+    set({ isFirestoreReady: false });
+    const ready = new Set<string>();
+    const mark = (ch: string) => {
+      ready.add(ch);
+      if (ready.size >= 3 && !get().isFirestoreReady) {
+        set({ isFirestoreReady: true });
+      }
+    };
+
+    const timer = setTimeout(() => {
+      if (!get().isFirestoreReady) set({ isFirestoreReady: true });
+    }, 3000);
+
+    const u1 = CareerRepo.subscribeOpportunities(userId, (opportunities) => {
+      set({ opportunities });
+      saveLocal(KEYS.opportunities, opportunities);
+      mark("opps");
+    });
+    const u2 = CareerRepo.subscribePortfolio(userId, (portfolio) => {
+      set({ portfolio });
