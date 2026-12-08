@@ -341,3 +341,38 @@ export function OpportunityFormModal({
                     <option value="full_time">Full-Time</option>
                   </select>
                 </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-foreground mb-1">Tahap</label>
+                  <select
+                    value={stage}
+                    onChange={(e) => setStage(e.target.value as OpportunityStage)}
+                    className="w-full bg-[#FAF9FC] dark:bg-[#2F2B3A] border border-border rounded-xl px-2.5 py-2 text-xs text-foreground"
+                  >
+                    <option value="wishlist">Wishlist</option>
+                    <option value="applied">Applied</option>
+                    <option value="test_interview">Tes / Interview</option>
+                    <option value="offer">Offer</option>
+                    <option value="accepted">Diterima</option>
+                    <option value="rejected">Ditolak</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-foreground mb-1">Sistem</label>
+                  <select
+                    value={workMode}
+                    onChange={(e) => setWorkMode(e.target.value as WorkMode)}
+                    className="w-full bg-[#FAF9FC] dark:bg-[#2F2B3A] border border-border rounded-xl px-2.5 py-2 text-xs text-foreground"
+                  >
+                    <option value="hybrid">Hybrid</option>
+                    <option value="remote">Remote</option>
+                    <option value="onsite">Onsite</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Deadline & Interview Schedule with Class Conflict Detection */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-foreground mb-1">
+                    Deadline Daftar (Opsional)
+                  </label>
