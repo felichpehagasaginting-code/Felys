@@ -64,3 +64,36 @@ export default function CareerPipelinePage() {
 
   const filtered = opportunities.filter((o) => {
     if (stageFilter !== "all" && o.stage !== stageFilter) return false;
+    if (
+      search.trim() &&
+      !o.role.toLowerCase().includes(search.toLowerCase()) &&
+      !o.company.toLowerCase().includes(search.toLowerCase())
+    ) {
+      return false;
+    }
+    return true;
+  });
+
+  const handleSaveFromExplore = async (item: ExploreOpportunityItem) => {
+    await addOpportunity({
+      company: item.company,
+      role: item.role,
+      type: item.category.toLowerCase().includes("beasiswa") ? "scholarship" : "internship",
+      stage: "wishlist",
+      workMode: item.location.toLowerCase().includes("remote") ? "remote" : "hybrid",
+      location: item.location,
+      applyUrl: item.applyUrl,
+      checklist: [
+        { id: "chk_cv", label: "CV / Resume terbaru", isDone: false },
+        { id: "chk_port", label: "Portofolio relevan", isDone: false },
+      ],
+    });
+    toast.success(`"${item.role}" disimpan ke Wishlist Pipeline!`);
+  };
+
+  return (
+    <div className="space-y-5 sm:space-y-6">
+      <CareerNavTabs />
+
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
