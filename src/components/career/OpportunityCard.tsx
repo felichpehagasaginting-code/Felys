@@ -184,3 +184,34 @@ export function OpportunityCard({ opportunity, onEdit }: OpportunityCardProps) {
             </span>
           )}
         </div>
+
+        {classConflicts.length > 0 && (
+          <div className="p-2.5 rounded-xl bg-[#FFF1F2] dark:bg-[#3A1E24] border border-[#FF7A85]/50 text-[11px] text-[#D93D4A] dark:text-[#FF9AA2] font-semibold flex items-center gap-1.5">
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+            <span>
+              Bentrok kuliah: {classConflicts[0].courseName} ({classConflicts[0].startTime}–{classConflicts[0].endTime})
+            </span>
+          </div>
+        )}
+
+        {/* Interactive Checklist */}
+        {totalCount > 0 && (
+          <div className="space-y-1 pt-1 border-t border-border/60">
+            <div className="flex items-center justify-between text-[10px] font-bold text-muted">
+              <span>Berkas Lamaran</span>
+              <span>
+                {doneCount}/{totalCount} siap
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {opportunity.checklist.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic("light");
+                    toggleChecklistItem(opportunity.id, c.id);
+                  }}
+                  className={cn(
+                    "inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-semibold border transition-all",
+                    c.isDone
