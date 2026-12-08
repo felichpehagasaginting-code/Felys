@@ -52,3 +52,30 @@ export function CareerNavTabs() {
               href={tab.href}
               aria-current={isActive ? "page" : undefined}
               className={cn(
+                "flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all select-none whitespace-nowrap",
+                isActive
+                  ? "bg-[#3B82F6] text-white shadow-soft"
+                  : "text-muted hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5"
+              )}
+            >
+              <Icon className="w-4 h-4 shrink-0" />
+              <span>{tab.label}</span>
+              {tab.badge !== undefined && (
+                <span
+                  className={cn(
+                    "text-[10px] px-1.5 py-0.5 rounded-full font-extrabold",
+                    isActive
+                      ? "bg-white/25 text-white"
+                      : "bg-[#3B82F6]/15 text-[#3B82F6] dark:text-[#60A5FA]"
+                  )}
+                >
+                  {tab.badge}
+                </span>
+              )}
+            </Link>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
