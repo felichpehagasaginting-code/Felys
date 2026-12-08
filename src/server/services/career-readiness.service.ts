@@ -30,3 +30,35 @@ export function getFelysDayOfWeek(date: Date): 1 | 2 | 3 | 4 | 5 | 6 | 7 {
   const d = date.getDay();
   return (d === 0 ? 7 : d) as 1 | 2 | 3 | 4 | 5 | 6 | 7;
 }
+
+const WEEKDAY_MAP: Record<string, 1 | 2 | 3 | 4 | 5 | 6 | 7> = {
+  Mon: 1,
+  Tue: 2,
+  Wed: 3,
+  Thu: 4,
+  Fri: 5,
+  Sat: 6,
+  Sun: 7,
+};
+
+/**
+ * Mengekstrak hari (1=Senin..7=Minggu) dan menit dari tengah malam secara konsisten
+ * baik di browser (WIB) maupun server Vercel (UTC).
+ */
+function extractEventDayAndMinutes(
+  eventDateIso: string
+): { dayOfWeek: 1 | 2 | 3 | 4 | 5 | 6 | 7; minutes: number } | null {
+  const trimmed = eventDateIso.trim();
+  const hasExplicitTz = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed);
+
+  // Local datetime tanpa offset (misal dari <input type="datetime-local"> "2026-12-08T13:00")
+  if (!hasExplicitTz) {
+    const m = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+    if (m) {
+      const y = parseInt(m[1], 10);
+      const mo = parseInt(m[2], 10) - 1;
+      const d = parseInt(m[3], 10);
+      const h = parseInt(m[4], 10);
+      const min = parseInt(m[5], 10);
+      const utcDay = new Date(Date.UTC(y, mo, d)).getUTCDay();
+      const dayOfWeek = (utcDay === 0 ? 7 : utcDay) as 1 | 2 | 3 | 4 | 5 | 6 | 7;
