@@ -105,3 +105,39 @@ export default function CareerSkillsPage() {
               placeholder="Contoh: Frontend Engineer / Data Analyst"
               className="flex-1 bg-[#FAF9FC] dark:bg-[#2F2B3A] border border-border rounded-xl px-3 py-2 text-xs font-semibold text-foreground"
             />
+            <Button type="submit" size="sm" variant="career" className="rounded-xl">
+              <Check className="w-4 h-4" />
+            </Button>
+          </div>
+          <p className="text-[11px] text-muted leading-relaxed">
+            Target ini juga dibaca oleh Fio AI saat membantu review CV dan simulasi interview.
+          </p>
+        </form>
+
+        <div className="lg:col-span-7 p-5 rounded-3xl bg-surface border border-border shadow-soft space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <span className="text-xs font-extrabold uppercase tracking-wider text-muted block">
+                Career Readiness Score
+              </span>
+              <span className="text-2xl font-extrabold text-[#3B82F6]">
+                {readiness.score}/100 • {readiness.label}
+              </span>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+            {[
+              { label: "Skill", val: `${readiness.skillScore}/35` },
+              { label: "Portofolio", val: `${readiness.portfolioScore}/30` },
+              { label: "Berkas", val: `${readiness.checklistScore}/20` },
+              { label: "Pipeline", val: `${readiness.pipelineScore}/15` },
+            ].map((b) => (
+              <div key={b.label} className="p-2.5 rounded-2xl bg-background border border-border">
+                <span className="text-[10px] font-bold text-muted uppercase block">{b.label}</span>
+                <span className="text-sm font-extrabold text-foreground">{b.val}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
