@@ -33,3 +33,39 @@ export default function CareerSkillsPage() {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [name, setName] = useState("");
   const [category, setCategory] = useState("Teknis");
+  const [level, setLevel] = useState<SkillLevel>("beginner");
+  const [targetHours, setTargetHours] = useState("20");
+
+  const readiness = calculateCareerReadiness(opportunities, portfolio, skills);
+
+  const handleSaveRole = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!roleDraft.trim()) return;
+    await setTargetRole(roleDraft.trim());
+    toast.success(`Target peran karier diperbarui ke "${roleDraft.trim()}"!`);
+  };
+
+  const handleAddSkill = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    await addSkill({
+      name: name.trim(),
+      category: category.trim() || "Teknis",
+      level,
+      targetHours: Math.max(1, Number(targetHours) || 20),
+      loggedHours: 0,
+    });
+    setName("");
+    setIsAddOpen(false);
+    toast.success(`Skill "${name.trim()}" ditambahkan ke roadmap!`);
+  };
+
+  return (
+    <div className="space-y-5 sm:space-y-6">
+      <CareerNavTabs />
+
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl sm:text-3xl font-extrabold text-foreground tracking-tight flex items-center gap-2">
+            <Award className="w-6 h-6 sm:w-7 sm:h-7 text-[#3B82F6]" />
+            <span>Skill Roadmap &amp; Readiness</span>
