@@ -122,3 +122,34 @@ export function OpportunityCard({ opportunity, onEdit }: OpportunityCardProps) {
 
           <div className="flex items-center gap-1 shrink-0">
             {opportunity.applyUrl && (
+              <a
+                href={opportunity.applyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-1.5 rounded-lg text-muted hover:text-[#3B82F6] hover:bg-black/5"
+                title="Buka portal lowongan"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={() => onEdit(opportunity)}
+              className="p-1.5 rounded-lg text-muted hover:text-foreground hover:bg-black/5"
+              title="Edit peluang"
+              aria-label="Edit peluang"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsConfirmDelete(true)}
+              className="p-1.5 rounded-lg text-muted hover:text-[#FF7A85] hover:bg-red-50 dark:hover:bg-red-950/30"
+              title="Hapus peluang"
+              aria-label="Hapus peluang"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+
