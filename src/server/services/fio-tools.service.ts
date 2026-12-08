@@ -1142,3 +1142,76 @@ export function createFioCrudTools(
         interviewDateIso: z
           .string()
           .optional()
+          .describe("Jadwal tes/interview format ISO lokal YYYY-MM-DDTHH:mm (WIB)"),
+        interviewDurationMinutes: z.number().int().min(15).max(480).optional(),
+        estimatedStipend: z.number().min(0).max(500_000_000).optional().describe("Estimasi uang saku / hadiah dalam Rupiah"),
+        sourceUrl: z.string().max(400).optional(),
+        notes: z.string().max(500).optional(),
+      }),
+      execute: async ({
+        company,
+        role,
+        type,
+        stage,
+        workMode,
+        location,
+        deadlineIso,
+        interviewDateIso,
+        interviewDurationMinutes,
+        estimatedStipend,
+        sourceUrl,
+        notes,
+      }) => {
+        const nowIso = new Date().toISOString();
+        const duration = interviewDurationMinutes || 60;
+        const resolvedStage = stage || (interviewDateIso ? "test_interview" : "wishlist");
+
+        let scheduleConflicts: ReturnType<typeof detectClassScheduleConflicts> = [];
+        let suggestedFreeSlots: string[] = [];
+
+        if (interviewDateIso) {
+          const coursesSnap = await userRef.collection("courses").get();
+          const courses: Course[] = coursesSnap.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<Course, "id">),
+          }));
+          scheduleConflicts = detectClassScheduleConflicts(interviewDateIso, courses, duration);
+          if (scheduleConflicts.length > 0) {
+            suggestedFreeSlots = suggestFreeSlotsForDay(interviewDateIso, courses, duration);
+          }
+        }
+
+        const ref = userRef.collection("career_opportunities").doc(`opp_${Date.now()}`);
+        await ref.set({
+          company: company.trim(),
+          role: role.trim(),
+          type: type || "internship",
+          stage: resolvedStage,
+          workMode: workMode || "hybrid",
+          location: location?.trim() || null,
+          deadline: deadlineIso || null,
+          interviewDate: interviewDateIso || null,
+          interviewDurationMinutes: duration,
+          estimatedStipend: estimatedStipend ? Math.round(estimatedStipend) : null,
+          sourceUrl: sourceUrl?.trim() || null,
+          notes: notes?.trim() || null,
+          checklist: [
+            { id: "chk_cv", label: "CV / Resume terbaru", isDone: false },
+            { id: "chk_port", label: "Portofolio / GitHub relevan", isDone: false },
+          ],
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        });
+
+        const conflictSummary =
+          scheduleConflicts.length > 0
+            ? ` ⚠️ PERINGATAN BENTROK KULIAH: ${scheduleConflicts
+                .map((c) => `${c.courseName} (${c.startTime}-${c.endTime})`)
+                .join(", ")}.`
+            : "";
+
+        const msg = `Peluang **${role.trim()} — ${company.trim()}** (tahap: ${resolvedStage}) berhasil disimpan.${conflictSummary}`;
+        onMutation?.(msg);
+
+        return {
+          ok: true,
