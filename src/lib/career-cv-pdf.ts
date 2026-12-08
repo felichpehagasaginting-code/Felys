@@ -76,3 +76,29 @@ export async function exportCareerCvPdf(input: CvPdfInput): Promise<void> {
     sectionHeader("Proyek, Pengalaman & Sertifikat");
     for (const item of input.portfolio.slice(0, 8)) {
       if (y > 265) {
+        doc.addPage();
+        y = 18;
+      }
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10);
+      const headerLine = `${item.title}${item.organization ? ` — ${item.organization}` : ""}`;
+      doc.text(headerLine, left, y);
+      if (item.period) {
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9);
+        doc.setTextColor(107, 114, 128);
+        doc.text(item.period, left + maxWidth, y, { align: "right" });
+        doc.setTextColor(28, 27, 26);
+      }
+      y += 4.5;
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9.3);
+      const desc = doc.splitTextToSize(
+        `${item.description}${item.impact ? ` Hasil: ${item.impact}` : ""}`,
+        maxWidth
+      );
+      doc.text(desc, left, y);
+      y += desc.length * 4.4;
+
+      if (item.skills.length > 0) {
