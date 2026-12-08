@@ -21,3 +21,27 @@ export interface OpportunityChecklistItem {
   id: string;
   label: string;
   isDone: boolean;
+}
+
+export interface CareerOpportunity {
+  id: string;
+  company: string;
+  role: string;
+  type: OpportunityType;
+  stage: OpportunityStage;
+  location?: string | null;
+  workMode?: WorkMode;
+  deadline?: string | null; // ISO string
+  interviewDate?: string | null; // ISO string (checked against class schedule!)
+  interviewDurationMinutes?: number; // default 60
+  estimatedStipend?: number | null; // IDR per bulan
+  applyUrl?: string | null;
+  notes?: string | null;
+  checklist: OpportunityChecklistItem[];
+  stipendSyncedToFinance?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type PortfolioCategory = "project" | "organization" | "certificate" | "award";
+
