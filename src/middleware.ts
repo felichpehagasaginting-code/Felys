@@ -16,7 +16,7 @@ import type { NextRequest } from "next/server";
  *   `felys_auth` yang selalu diset klien setelah login. Cookie ini hanya
  *   gerbang navigasi, bukan otorisasi — setiap API tetap memverifikasi token.
  */
-const PRIVATE_PATHS = ["/", "/academic", "/finance", "/settings"];
+const PRIVATE_PATHS = ["/", "/academic", "/finance", "/career", "/settings"];
 
 function hasAuthHint(req: NextRequest): boolean {
   return req.cookies.has("__session") || req.cookies.get("felys_auth")?.value === "1";
