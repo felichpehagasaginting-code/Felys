@@ -87,3 +87,32 @@ export function parseCareerOpportunityText(rawText: string): ParsedOpportunityDr
     type = "competition";
   } else if (/(part[\s-]*time|freelance|asisten|aslab)/i.test(lower)) {
     type = "part_time";
+  } else if (/(full[\s-]*time|fresh\s*graduate|mt\b|management\s*trainee)/i.test(lower)) {
+    type = "full_time";
+  }
+
+  // 2. Deteksi mode kerja
+  let workMode: WorkMode = "hybrid";
+  if (/(remote|wfh|work\s*from\s*home|online)/i.test(lower)) workMode = "remote";
+  else if (/(wfo|onsite|on-site|offline)/i.test(lower)) workMode = "onsite";
+
+  // 3. Ekstrak URL pendaftaran
+  const urlMatch = text.match(/https?:\/\/[^\s)>"']+/i);
+  const applyUrl = urlMatch ? urlMatch[0] : undefined;
+
+  // 4. Ekstrak uang saku / gaji / hadiah
+  let estimatedStipend: number | undefined;
+  const stipendLine = text.match(
+    /(?:uang\s*saku|stipend|gaji|salary|allowance|tunjangan|hadiah)[^\n]{0,45}/i
+  );
+  if (stipendLine) {
+    const parsed = parseAmountIDR(stipendLine[0]);
+    if (parsed && parsed >= 50_000) estimatedStipend = parsed;
+  }
+
+  // 5. Ekstrak perusahaan & posisi
+  let company = "";
+  let role = "";
+
+  const explicitCompany = text.match(/(?:perusahaan|company|instansi|penyelenggara|di|at|@)\s*[:\-]?\s*([A-Z][A-Za-z0-9 &.,'-]{1,45})/);
+  if (explicitCompany) {
