@@ -1288,3 +1288,76 @@ export function createFioCrudTools(
             ? interviewDateIso
             : typeof resolved.item.data.interviewDate === "string"
               ? resolved.item.data.interviewDate
+              : null;
+        const effectiveDuration =
+          interviewDurationMinutes || Number(resolved.item.data.interviewDurationMinutes || 60);
+
+        let scheduleConflicts: ReturnType<typeof detectClassScheduleConflicts> = [];
+        let suggestedFreeSlots: string[] = [];
+        if (effectiveInterview) {
+          const coursesSnap = await userRef.collection("courses").get();
+          const courses: Course[] = coursesSnap.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<Course, "id">),
+          }));
+          scheduleConflicts = detectClassScheduleConflicts(
+            effectiveInterview,
+            courses,
+            effectiveDuration
+          );
+          if (scheduleConflicts.length > 0) {
+            suggestedFreeSlots = suggestFreeSlotsForDay(
+              effectiveInterview,
+              courses,
+              effectiveDuration
+            );
+          }
+        }
+
+        await userRef
+          .collection("career_opportunities")
+          .doc(resolved.item.id)
+          .set(updates, { merge: true });
+
+        const msg = `Peluang **${resolved.item.label}** berhasil diperbarui${stage ? ` (tahap: ${stage})` : ""}.`;
+        onMutation?.(msg);
+
+        return {
+          ok: true,
+          id: resolved.item.id,
+          label: resolved.item.label,
+          stage: stage || resolved.item.data.stage,
+          hasClassConflict: scheduleConflicts.length > 0,
+          scheduleConflicts,
+          suggestedFreeSlots,
+        };
+      },
+    }),
+
+    delete_career_opportunity: tool({
+      description:
+        "Menghapus peluang karier dari pipeline. WAJIB meminta konfirmasi user terlebih dahulu sebelum mengirim confirmed=true.",
+      parameters: z.object({
+        opportunityQuery: z.string().min(1).describe("Nama perusahaan, role, atau ID peluang karier"),
+        confirmed: z.boolean().describe("Harus true HANYA setelah user mengonfirmasi penghapusan"),
+      }),
+      execute: async ({ opportunityQuery, confirmed }) => {
+        const snap = await userRef.collection("career_opportunities").get();
+        const docs: NamedDoc[] = snap.docs.map((d) => {
+          const data = d.data() as Record<string, unknown>;
+          return {
+            id: d.id,
+            label: `${String(data.company || "")} ${String(data.role || "")}`.trim() || d.id,
+            data,
+          };
+        });
+        const resolved = resolveByNameOrId(docs, opportunityQuery);
+        if (resolved.status !== "found") {
+          return {
+            ok: false,
+            error: `Peluang karier "${opportunityQuery}" tidak ditemukan atau ambigu.`,
+            candidates: resolved.status === "ambiguous" ? resolved.candidates : undefined,
+          };
+        }
+        if (!confirmed) {
+          return {
