@@ -254,3 +254,35 @@ export function buildTriModeCareerInsights(
   courses: Course[],
   savingsGoals: SavingsGoal[]
 ): TriModeCareerInsight[] {
+  const insights: TriModeCareerInsight[] = [];
+  const now = Date.now();
+
+  // 1. Cek bentrok jadwal interview/tes dengan jadwal kuliah
+  for (const opp of opportunities) {
+    if (!opp.interviewDate || opp.stage === "rejected") continue;
+    const conflicts = detectClassScheduleConflicts(
+      opp.interviewDate,
+      courses,
+      opp.interviewDurationMinutes || 60
+    );
+    if (conflicts.length > 0) {
+      const c = conflicts[0];
+      const freeSlots = suggestFreeSlotsForDay(opp.interviewDate, courses, opp.interviewDurationMinutes || 60);
+      insights.push({
+        id: `conflict_${opp.id}`,
+        severity: "urgent",
+        title: `Bentrok Jadwal Kuliah: ${opp.company}`,
+        message: `Jadwal tes/interview ${opp.role} nabrak kelas ${c.courseName} (${c.startTime}–${c.endTime}).${
+          freeSlots.length > 0 ? ` Slot bebas kuliah hari itu: ${freeSlots.join(", ")}.` : ""
+        }`,
+      });
+    }
+  }
+
+  // 2. Cek bentrok interview dekat (<48 jam) dengan tugas urgent
+  const urgentTasks = tasks.filter((t) => t.status !== "done" && t.urgencyScore >= 75);
+  const soonInterview = opportunities.find((o) => {
+    if (!o.interviewDate || o.stage === "rejected") return false;
+    const diffH = (new Date(o.interviewDate).getTime() - now) / (1000 * 3600);
+    return diffH >= 0 && diffH <= 48;
+  });
