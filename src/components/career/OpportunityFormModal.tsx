@@ -66,3 +66,38 @@ export function OpportunityFormModal({
   const [type, setType] = useState<OpportunityType>("internship");
   const [stage, setStage] = useState<OpportunityStage>("wishlist");
   const [workMode, setWorkMode] = useState<WorkMode>("hybrid");
+  const [location, setLocation] = useState("");
+  const [deadline, setDeadline] = useState("");
+  const [interviewDate, setInterviewDate] = useState("");
+  const [interviewDuration, setInterviewDuration] = useState("60");
+  const [stipend, setStipend] = useState("");
+  const [applyUrl, setApplyUrl] = useState("");
+  const [notes, setNotes] = useState("");
+  const [checklist, setChecklist] = useState<OpportunityChecklistItem[]>(DEFAULT_CHECKLIST);
+  const [newCheckLabel, setNewCheckLabel] = useState("");
+
+  const [showSmartCapture, setShowSmartCapture] = useState(false);
+  const [captureText, setCaptureText] = useState("");
+  const [isOcrRunning, setIsOcrRunning] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const ocrInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (opportunityToEdit) {
+      setCompany(opportunityToEdit.company);
+      setRole(opportunityToEdit.role);
+      setType(opportunityToEdit.type);
+      setStage(opportunityToEdit.stage);
+      setWorkMode(opportunityToEdit.workMode || "hybrid");
+      setLocation(opportunityToEdit.location || "");
+      setDeadline(toLocalDatetimeInput(opportunityToEdit.deadline));
+      setInterviewDate(toLocalDatetimeInput(opportunityToEdit.interviewDate));
+      setInterviewDuration(String(opportunityToEdit.interviewDurationMinutes || 60));
+      setStipend(opportunityToEdit.estimatedStipend ? String(opportunityToEdit.estimatedStipend) : "");
+      setApplyUrl(opportunityToEdit.applyUrl || "");
+      setNotes(opportunityToEdit.notes || "");
+      setChecklist(
+        opportunityToEdit.checklist?.length ? opportunityToEdit.checklist : DEFAULT_CHECKLIST
+      );
+    } else {
