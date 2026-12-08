@@ -204,3 +204,37 @@ export function OpportunityFormModal({
         workMode,
         location: location.trim() || null,
         deadline: deadline ? new Date(deadline).toISOString() : null,
+        interviewDate: interviewDate ? new Date(interviewDate).toISOString() : null,
+        interviewDurationMinutes: Number(interviewDuration) || 60,
+        estimatedStipend: stipend ? Math.max(0, Number(stipend)) : null,
+        applyUrl: applyUrl.trim() || null,
+        notes: notes.trim() || null,
+        checklist,
+      };
+
+      if (opportunityToEdit) {
+        await updateOpportunity(opportunityToEdit.id, payload);
+        toast.success(`Peluang "${role.trim()}" diperbarui!`);
+      } else {
+        await addOpportunity(payload);
+        toast.success(`Peluang "${role.trim()}" ditambahkan ke Pipeline!`);
+      }
+      onClose();
+    } catch (err) {
+      const friendly = getUserFriendlyError(err, "menyimpan peluang karier");
+      toast.error(friendly.title, { description: friendly.description });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <>
+      <Modal open={isOpen} onOpenChange={(open) => !open && requestClose()}>
+        <ModalContent
+          title={opportunityToEdit ? "Edit Peluang Karier" : "Tambah Peluang Karier Baru"}
+          description="Catat magang, beasiswa, atau lomba — otomatis cek bentrok terhadap jadwal kuliahmu."
+          className="max-w-lg"
+        >
+          <div className="space-y-3 pt-1 max-h-[75vh] overflow-y-auto px-0.5">
+            {/* Smart Capture Toggle */}
