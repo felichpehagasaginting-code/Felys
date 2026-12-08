@@ -28,6 +28,12 @@
   --accent-current-deep: #37B98F;
 }
 
+[data-mode="career"] {
+  --accent-current: #60A5FA;
+  --accent-current-soft: #E8F1FF;
+  --accent-current-deep: #3B82F6;
+}
+
 .dark {
   --bg-primary: #181716;
   --bg-surface: #23211F;
@@ -50,6 +56,14 @@
   --accent-current: #7FE3C0;
   --accent-current-soft: rgba(127, 227, 192, 0.16);
   --accent-current-deep: #34D399;
+}
+
+.dark[data-mode="career"],
+.dark [data-mode="career"],
+[data-mode="career"].dark {
+  --accent-current: #60A5FA;
+  --accent-current-soft: rgba(96, 165, 250, 0.16);
+  --accent-current-deep: #60A5FA;
 }
 
 html {
