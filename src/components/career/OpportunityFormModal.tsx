@@ -135,3 +135,37 @@ export function OpportunityFormModal({
     );
   }, [classConflicts.length, interviewDate, interviewDuration, courses]);
 
+  const isDirty = opportunityToEdit
+    ? company !== opportunityToEdit.company || role !== opportunityToEdit.role
+    : Boolean(company.trim() || role.trim() || captureText.trim());
+
+  const { showDiscardConfirm, requestClose, confirmDiscard, cancelDiscard } =
+    useUnsavedChanges(isDirty && !isSubmitting, onClose);
+
+  if (!isOpen) return null;
+
+  const applySmartParsedText = (raw: string) => {
+    const parsed = parseCareerOpportunityText(raw);
+    setCompany(parsed.company);
+    setRole(parsed.role);
+    setType(parsed.type);
+    setWorkMode(parsed.workMode);
+    if (parsed.deadline) setDeadline(toLocalDatetimeInput(parsed.deadline));
+    if (parsed.estimatedStipend) setStipend(String(parsed.estimatedStipend));
+    if (parsed.applyUrl) setApplyUrl(parsed.applyUrl);
+    if (parsed.checklist.length > 0) setChecklist(parsed.checklist);
+    setShowSmartCapture(false);
+    triggerHaptic("success");
+    toast.success("Detail lowongan berhasil diekstrak! Periksa lalu simpan.");
+  };
+
+  const handlePosterOcr = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setIsOcrRunning(true);
+    try {
+      const Tesseract = await import("tesseract.js");
+      const { data } = await Tesseract.recognize(file, "ind+eng");
+      if (!data.text?.trim()) {
+        toast.error("Teks poster tidak terbaca jelas. Coba paste manual teksnya.");
