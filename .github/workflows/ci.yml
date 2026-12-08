@@ -2,9 +2,9 @@ name: CI Pipeline
 
 on:
   push:
-    branches: [main, testing]
+    branches: [production, testing]
   pull_request:
-    branches: [main, testing]
+    branches: [production, testing]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
