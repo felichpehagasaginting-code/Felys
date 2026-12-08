@@ -146,3 +146,32 @@ export function parseCareerOpportunityText(rawText: string): ParsedOpportunityDr
 
   // 6. Checklist berkas otomatis
   const checklistDefs: { key: string; regex: RegExp; label: string }[] = [
+    { key: "cv", regex: /\b(cv|resume|curriculum\s*vitae)\b/i, label: "CV / Resume terbaru" },
+    { key: "port", regex: /(portofolio|portfolio|github|behance|dribbble)/i, label: "Portofolio / Link Proyek" },
+    { key: "transkrip", regex: /(transkrip|khs|ipk|transcript)/i, label: "Transkrip Nilai / KHS" },
+    { key: "cover", regex: /(cover\s*letter|motivation\s*letter|esai|essay)/i, label: "Cover / Motivation Letter" },
+    { key: "rekom", regex: /(rekomendasi|recommendation|surat\s*pengantar)/i, label: "Surat Rekomendasi / Pengantar" },
+  ];
+
+  const checklist: OpportunityChecklistItem[] = checklistDefs
+    .filter((c) => c.regex.test(lower))
+    .map((c, idx) => ({ id: `chk_${c.key}_${idx}`, label: c.label, isDone: false }));
+
+  if (checklist.length === 0) {
+    checklist.push(
+      { id: "chk_cv_0", label: "CV / Resume terbaru", isDone: false },
+      { id: "chk_port_1", label: "Portofolio proyek relevan", isDone: false }
+    );
+  }
+
+  return {
+    company: company.slice(0, 120),
+    role: role.slice(0, 160),
+    type,
+    workMode,
+    deadline: parseDeadlineFromText(text),
+    estimatedStipend,
+    applyUrl,
+    checklist,
+  };
+}
