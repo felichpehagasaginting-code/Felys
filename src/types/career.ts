@@ -68,3 +68,26 @@ export interface CareerSkill {
   name: string;
   category: string;
   level: SkillLevel;
+  targetHours: number;
+  loggedHours: number;
+  notes?: string | null;
+  updatedAt: string;
+}
+
+export interface ClassScheduleConflict {
+  courseId: string;
+  courseName: string;
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  room?: string;
+}
+
+export interface CareerReadinessSummary {
+  score: number; // 0 - 100
+  skillScore: number;
+  portfolioScore: number;
+  checklistScore: number;
+  pipelineScore: number;
+  label: "Baru Mulai" | "Berkembang" | "Siap Magang" | "Sangat Siap";
+}
