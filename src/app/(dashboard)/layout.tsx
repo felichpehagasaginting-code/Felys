@@ -55,15 +55,18 @@ const HelpShortcutsModal = dynamic(
   () => import("@/components/shared/HelpShortcutsModal").then((m) => m.HelpShortcutsModal),
   { ssr: false }
 );
+const OpportunityFormModal = dynamic(
+  () => import("@/components/career/OpportunityFormModal").then((m) => m.OpportunityFormModal),
+  { ssr: false }
+);
 
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const { activeMode, setActiveMode } = useModeStore();
+  const { activeMode, toggleMode } = useModeStore();
   const { user, isLoading } = useAuthStore();
-  const { initFirestoreSync } = useDataStore();
   const { toggleDrawer } = useAIStore();
   const { hasOnboarded, isLoaded: dataLoaded, courses, transactions } = useDataStore();
 
@@ -74,20 +77,24 @@ export default function DashboardLayout({
 
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [isFinanceModalOpen, setIsFinanceModalOpen] = useState(false);
+  const [isCareerModalOpen, setIsCareerModalOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   // P6-B: FAB sembunyi saat scroll ke bawah, muncul saat scroll ke atas
   const [isFabVisible, setIsFabVisible] = useState(true);
 
-  // Listen to in-chat action dispatches from Fio (e.g. [Tambah Tugas], [Catat Transaksi])
+  // Listen to in-chat action dispatches from Fio (e.g. [Tambah Tugas], [Catat Transaksi], [Peluang Baru])
   useEffect(() => {
     const handleOpenTask = () => setIsTaskModalOpen(true);
     const handleOpenFinance = () => setIsFinanceModalOpen(true);
+    const handleOpenCareer = () => setIsCareerModalOpen(true);
     window.addEventListener("felys-open-task-modal", handleOpenTask);
     window.addEventListener("felys-open-finance-modal", handleOpenFinance);
+    window.addEventListener("felys-open-career-modal", handleOpenCareer);
     return () => {
       window.removeEventListener("felys-open-task-modal", handleOpenTask);
       window.removeEventListener("felys-open-finance-modal", handleOpenFinance);
+      window.removeEventListener("felys-open-career-modal", handleOpenCareer);
     };
   }, []);
 
@@ -131,6 +138,8 @@ export default function DashboardLayout({
   const handleQuickAdd = () => {
     if (activeMode === "academic") {
       setIsTaskModalOpen(true);
+    } else if (activeMode === "career") {
+      setIsCareerModalOpen(true);
     } else {
       setIsFinanceModalOpen(true);
     }
@@ -140,8 +149,7 @@ export default function DashboardLayout({
     onQuickAdd: handleQuickAdd,
     onToggleFio: toggleDrawer,
     onOpenCommandPalette: () => setIsCommandPaletteOpen((prev) => !prev),
-    onSwitchMode: () =>
-      setActiveMode(activeMode === "academic" ? "finance" : "academic"),
+    onSwitchMode: toggleMode,
     onOpenHelp: () => setIsHelpOpen(true),
   });
 
@@ -205,11 +213,23 @@ export default function DashboardLayout({
       {/* Floating Action Button (FAB) on Mobile — auto-hide saat scroll ke bawah */}
       <button
         onClick={handleQuickAdd}
-        aria-label={activeMode === "academic" ? "Tambah tugas baru" : "Catat transaksi baru"}
+        aria-label={
+          activeMode === "academic"
+            ? "Tambah tugas baru"
+            : activeMode === "career"
+              ? "Tambah peluang karier baru"
+              : "Catat transaksi baru"
+        }
         className={`lg:hidden fixed right-5 bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] z-30 w-12 h-12 rounded-full bg-accent text-white flex items-center justify-center shadow-float hover:scale-105 active:scale-95 transition-all select-none ${
           isFabVisible ? "translate-y-0 opacity-100" : "translate-y-20 opacity-0 pointer-events-none"
         }`}
-        title={activeMode === "academic" ? "Tambah Tugas" : "Catat Transaksi"}
+        title={
+          activeMode === "academic"
+            ? "Tambah Tugas"
+            : activeMode === "career"
+              ? "Peluang Baru"
+              : "Catat Transaksi"
+        }
       >
         <Plus className="w-6 h-6 stroke-[2.5]" />
       </button>
@@ -241,6 +261,12 @@ export default function DashboardLayout({
         <NumpadQuickEntry
           isOpen={isFinanceModalOpen}
           onClose={() => setIsFinanceModalOpen(false)}
+        />
+      )}
+      {isCareerModalOpen && (
+        <OpportunityFormModal
+          isOpen={isCareerModalOpen}
+          onClose={() => setIsCareerModalOpen(false)}
         />
       )}
 
