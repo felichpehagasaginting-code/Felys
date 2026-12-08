@@ -1434,3 +1434,75 @@ export function createFioCrudTools(
           }
 
           if (action === "update") {
+            const patch: Record<string, unknown> = { updatedAt: nowIso };
+            if (description !== undefined) patch.description = description.trim();
+            if (impactMetric !== undefined) patch.impactMetric = impactMetric.trim();
+            if (linkUrl !== undefined) patch.linkUrl = linkUrl.trim();
+            await userRef.collection("career_portfolio").doc(resolved.item.id).set(patch, { merge: true });
+            const msg = `Portofolio **${resolved.item.label}** berhasil diperbarui.`;
+            onMutation?.(msg);
+            return { ok: true, id: resolved.item.id, title: resolved.item.label };
+          }
+
+          if (!confirmed) {
+            return {
+              ok: false,
+              needsConfirmation: true,
+              message: `Tanyakan konfirmasi dulu ke user sebelum menghapus portofolio "${resolved.item.label}".`,
+            };
+          }
+          await userRef.collection("career_portfolio").doc(resolved.item.id).delete();
+          const msg = `Portofolio **${resolved.item.label}** berhasil dihapus.`;
+          onMutation?.(msg);
+          return { ok: true, deletedId: resolved.item.id };
+        }
+
+        // target === "skill"
+        if (action === "create") {
+          const ref = userRef.collection("career_skills").doc(`skill_${Date.now()}`);
+          await ref.set({
+            name: name.trim(),
+            category: category?.trim() || "Teknis",
+            level: level || "learning",
+            targetHours: targetHours || 20,
+            loggedHours: addLoggedHours || 0,
+            updatedAt: nowIso,
+          });
+          const msg = `Skill **${name.trim()}** ditambahkan ke roadmap karier.`;
+          onMutation?.(msg);
+          return { ok: true, id: ref.id, name: name.trim(), level: level || "learning" };
+        }
+
+        const skills = await loadCollection("career_skills", "name");
+        const resolved = resolveByNameOrId(skills, name);
+        if (resolved.status !== "found") {
+          return { ok: false, error: `Skill "${name}" tidak ditemukan.` };
+        }
+
+        if (action === "update") {
+          const prevHours = Number(resolved.item.data.loggedHours || 0);
+          const nextHours = addLoggedHours ? prevHours + addLoggedHours : prevHours;
+          const patch: Record<string, unknown> = { updatedAt: nowIso, loggedHours: nextHours };
+          if (level) patch.level = level;
+          if (targetHours) patch.targetHours = targetHours;
+          await userRef.collection("career_skills").doc(resolved.item.id).set(patch, { merge: true });
+          const msg = `Skill **${resolved.item.label}** diperbarui (${nextHours} jam latihan${level ? `, level: ${level}` : ""}).`;
+          onMutation?.(msg);
+          return { ok: true, id: resolved.item.id, name: resolved.item.label, loggedHours: nextHours };
+        }
+
+        if (!confirmed) {
+          return {
+            ok: false,
+            needsConfirmation: true,
+            message: `Tanyakan konfirmasi dulu ke user sebelum menghapus skill "${resolved.item.label}".`,
+          };
+        }
+        await userRef.collection("career_skills").doc(resolved.item.id).delete();
+        const msg = `Skill **${resolved.item.label}** berhasil dihapus.`;
+        onMutation?.(msg);
+        return { ok: true, deletedId: resolved.item.id };
+      },
+    }),
+  };
+}
