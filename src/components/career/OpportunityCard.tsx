@@ -29,3 +29,34 @@ const TYPE_LABELS: Record<CareerOpportunity["type"], string> = {
   full_time: "Full-Time",
 };
 
+const STAGE_CONFIG: Record<
+  OpportunityStage,
+  { label: string; pillClass: string }
+> = {
+  wishlist: { label: "Wishlist", pillClass: "bg-black/5 dark:bg-white/10 text-muted" },
+  applied: { label: "Applied", pillClass: "bg-[#E8F1FF] dark:bg-[#1E2B42] text-[#2563EB] dark:text-[#60A5FA]" },
+  test_interview: { label: "Tes / Interview", pillClass: "bg-[#FFF3DC] dark:bg-[#3A2E1A] text-[#C97A12] dark:text-[#FFC978]" },
+  offer: { label: "Offer", pillClass: "bg-[#EDE5FF] dark:bg-[#35284A] text-[#7C5CFA]" },
+  accepted: { label: "Diterima", pillClass: "bg-[#E0FBF2] dark:bg-[#1C332B] text-[#1F8766] dark:text-[#7FE3C0]" },
+  rejected: { label: "Ditolak", pillClass: "bg-[#FFE8EA] dark:bg-[#3A1E24] text-[#D93D4A]" },
+};
+
+interface OpportunityCardProps {
+  opportunity: CareerOpportunity;
+  onEdit: (opp: CareerOpportunity) => void;
+}
+
+export function OpportunityCard({ opportunity, onEdit }: OpportunityCardProps) {
+  const {
+    updateOpportunityStage,
+    toggleChecklistItem,
+    deleteOpportunity,
+    updateOpportunity,
+  } = useCareerStore();
+  const { courses, addTransaction, categories } = useDataStore();
+  const [isConfirmDelete, setIsConfirmDelete] = useState(false);
+  const [isSyncingFinance, setIsSyncingFinance] = useState(false);
+
+  const stageInfo = STAGE_CONFIG[opportunity.stage];
+  const classConflicts = detectClassScheduleConflicts(
+    opportunity.interviewDate,
