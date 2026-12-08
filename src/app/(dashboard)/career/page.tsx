@@ -130,3 +130,36 @@ export default function CareerPipelinePage() {
           >
             <Plus className="w-4 h-4" />
             <span>Peluang Baru</span>
+          </Button>
+        </div>
+      </div>
+
+      {viewTab === "pipeline" ? (
+        <>
+          {/* Filter Bar */}
+          <div className="flex flex-col md:flex-row items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5 p-1 bg-[#E5EEFA] dark:bg-[#1C283B] rounded-2xl w-full md:w-auto overflow-x-auto no-scrollbar">
+              {[
+                { id: "all", label: "Semua" },
+                { id: "wishlist", label: "Wishlist" },
+                { id: "applied", label: "Applied" },
+                { id: "test_interview", label: "Interview" },
+                { id: "offer", label: "Offer" },
+                { id: "accepted", label: "Diterima" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setStageFilter(t.id as "all" | OpportunityStage)}
+                  className={cn(
+                    "px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all",
+                    stageFilter === t.id
+                      ? "bg-[#3B82F6] text-white shadow-sm"
+                      : "text-muted hover:text-foreground"
+                  )}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
