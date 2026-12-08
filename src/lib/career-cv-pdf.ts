@@ -102,3 +102,28 @@ export async function exportCareerCvPdf(input: CvPdfInput): Promise<void> {
       y += desc.length * 4.4;
 
       if (item.skills.length > 0) {
+        doc.setFontSize(8.5);
+        doc.setTextColor(75, 85, 99);
+        doc.text(`Tech/Skill: ${item.skills.join(", ")}`, left, y);
+        doc.setTextColor(28, 27, 26);
+        y += 4.2;
+      }
+      y += 3;
+    }
+  }
+
+  // 3. Relevant Coursework
+  if (input.courses.length > 0) {
+    sectionHeader("Mata Kuliah Relevan");
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9.5);
+    const courseStr = input.courses
+      .map((c) => `${c.name}${c.sks ? ` (${c.sks} SKS)` : ""}`)
+      .join(" • ");
+    const lines = doc.splitTextToSize(courseStr, maxWidth);
+    doc.text(lines, left, y);
+  }
+
+  const safeName = (input.fullName || "felys").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  doc.save(`cv-${safeName}.pdf`);
+}
