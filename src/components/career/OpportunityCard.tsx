@@ -153,3 +153,34 @@ export function OpportunityCard({ opportunity, onEdit }: OpportunityCardProps) {
           </div>
         </div>
 
+        {/* Role & Company */}
+        <div>
+          <h3 className="text-sm sm:text-base font-extrabold text-foreground leading-snug">
+            {opportunity.role}
+          </h3>
+          <p className="text-xs font-semibold text-muted flex items-center gap-1.5 mt-0.5">
+            <Briefcase className="w-3.5 h-3.5 text-[#3B82F6]" />
+            <span>{opportunity.company}</span>
+            {opportunity.estimatedStipend ? (
+              <span className="text-[#1F8766] dark:text-[#7FE3C0] font-bold ml-1">
+                • {formatCurrencyIDR(opportunity.estimatedStipend)}/bln
+              </span>
+            ) : null}
+          </p>
+        </div>
+
+        {/* Dates & Class Clash Alert */}
+        <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
+          {opportunity.deadline && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-background border border-border">
+              <Calendar className="w-3 h-3 text-[#3B82F6]" />
+              Deadline: {formatDateRelative(opportunity.deadline)}
+            </span>
+          )}
+          {opportunity.interviewDate && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FFF3DC] dark:bg-[#3A2E1A] text-[#B86B14] dark:text-[#FFC978] font-semibold">
+              <Clock className="w-3 h-3" />
+              Tes/Interview: {formatDateRelative(opportunity.interviewDate)}
+            </span>
+          )}
+        </div>
