@@ -47,3 +47,28 @@ const CURATED_FALLBACK: ExploreOpportunityItem[] = [
     source: "Kurasi Felys",
   },
 ];
+
+/**
+ * GET /api/career/explore — mengambil lowongan remote/tech legal dari Remotive Public API
+ * (tanpa scraping, tanpa API key, cache 30 menit + fallback kurasi).
+ */
+export async function GET(req: Request) {
+  const { searchParams } = new URL(req.url);
+  const q = (searchParams.get("q") || "").trim().toLowerCase();
+
+  let items: ExploreOpportunityItem[] = [];
+
+  if (memoryCache && Date.now() - memoryCache.fetchedAt < CACHE_TTL_MS) {
+    items = memoryCache.items;
+  } else {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      const res = await fetch("https://remotive.com/api/remote-jobs?limit=24", {
+        signal: controller.signal,
+        headers: { Accept: "application/json" },
+      });
+      clearTimeout(timeout);
+
+      if (res.ok) {
+        const json = (await res.json()) as {
