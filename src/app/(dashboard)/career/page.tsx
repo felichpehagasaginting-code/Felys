@@ -31,3 +31,36 @@ export default function CareerPipelinePage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [oppToEdit, setOppToEdit] = useState<CareerOpportunity | null>(null);
 
+  // Explore public API state
+  const [exploreItems, setExploreItems] = useState<ExploreOpportunityItem[]>([]);
+  const [exploreQuery, setExploreQuery] = useState("");
+  const [isLoadingExplore, setIsLoadingExplore] = useState(false);
+
+  useEffect(() => {
+    if (viewTab !== "explore") return;
+    let cancelled = false;
+    const load = async () => {
+      setIsLoadingExplore(true);
+      try {
+        const res = await fetch(
+          `/api/career/explore${exploreQuery.trim() ? `?q=${encodeURIComponent(exploreQuery.trim())}` : ""}`
+        );
+        const json = await res.json();
+        if (!cancelled && json?.success && Array.isArray(json.data)) {
+          setExploreItems(json.data);
+        }
+      } catch {
+        // Fallback graceful
+      } finally {
+        if (!cancelled) setIsLoadingExplore(false);
+      }
+    };
+    const timer = setTimeout(load, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [viewTab, exploreQuery]);
+
+  const filtered = opportunities.filter((o) => {
+    if (stageFilter !== "all" && o.stage !== stageFilter) return false;
