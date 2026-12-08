@@ -118,3 +118,33 @@ export function CareerDashboardSection({
               }`}
             >
               {ins.severity === "urgent" ? (
+                <AlertTriangle className="w-4 h-4 text-[#D93D4A] shrink-0 mt-0.5" />
+              ) : (
+                <Sparkles className="w-4 h-4 text-[#3B82F6] shrink-0 mt-0.5" />
+              )}
+              <div className="min-w-0">
+                <p className="text-xs font-extrabold text-foreground">{ins.title}</p>
+                <p className="text-xs text-muted mt-0.5 leading-relaxed">{ins.message}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* 3. Recent Opportunities */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base sm:text-lg font-extrabold text-foreground flex items-center gap-2">
+            <Award className="w-5 h-5 text-[#3B82F6]" />
+            <span>Peluang &amp; Lamaran Terbaru</span>
+          </h2>
+          <Link
+            href="/career"
+            className="text-xs font-bold text-[#3B82F6] hover:underline inline-flex items-center gap-1"
+          >
+            <span>Lihat Semua</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        {activeOpps.length > 0 ? (
