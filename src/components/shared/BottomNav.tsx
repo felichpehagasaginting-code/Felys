@@ -12,6 +12,9 @@ import {
   Calendar,
   BookOpen,
   BarChart3,
+  Briefcase,
+  FolderKanban,
+  Award,
 } from "lucide-react";
 import { useModeStore } from "@/stores/use-mode-store";
 import { useAIStore } from "@/stores/use-ai-store";
@@ -36,7 +39,26 @@ export function BottomNav() {
     { label: "Laporan", href: "/finance/reports", icon: BarChart3 },
   ];
 
-  const currentItems = activeMode === "academic" ? academicItems : financeItems;
+  const careerItems = [
+    { label: "Home", href: "/", icon: LayoutDashboard },
+    { label: "Peluang", href: "/career", icon: Briefcase },
+    { label: "Portofolio", href: "/career/portfolio", icon: FolderKanban },
+    { label: "Skill", href: "/career/skills", icon: Award },
+  ];
+
+  const currentItems =
+    activeMode === "academic"
+      ? academicItems
+      : activeMode === "finance"
+        ? financeItems
+        : careerItems;
+
+  const activeTextClass =
+    activeMode === "academic"
+      ? "text-[#7C5CFA]"
+      : activeMode === "finance"
+        ? "text-[#1F8766]"
+        : "text-[#3B82F6] dark:text-[#60A5FA]";
 
   return (
     <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 glass border-t border-border px-2 pt-1.5 pb-[max(0.6rem,env(safe-area-inset-bottom))] safe-bottom shadow-lg">
@@ -53,11 +75,7 @@ export function BottomNav() {
               aria-current={isActive ? "page" : undefined}
               className={cn(
                 "group flex flex-col items-center gap-1 p-2 rounded-xl text-[11px] font-semibold transition-all select-none active:scale-90",
-                isActive
-                  ? activeMode === "academic"
-                    ? "text-[#7C5CFA]"
-                    : "text-[#1F8766]"
-                  : "text-muted hover:text-foreground"
+                isActive ? activeTextClass : "text-muted hover:text-foreground"
               )}
             >
               <Icon
