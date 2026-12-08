@@ -101,3 +101,28 @@ export const CareerRepo = {
 
   async deleteSkill(userId: string, id: string): Promise<void> {
     await deleteDoc(doc(db, "users", userId, "career_skills", id));
+  },
+
+  // --- TARGET ROLE ---
+  subscribeTargetRole(userId: string, cb: (role: string) => void): Unsubscribe {
+    const ref = doc(db, "users", userId);
+    return onSnapshot(
+      ref,
+      (snap) => {
+        const data = snap.data();
+        if (typeof data?.careerTargetRole === "string") {
+          cb(data.careerTargetRole);
+        }
+      },
+      (err) => console.warn("Career targetRole listener error:", err)
+    );
+  },
+
+  async saveTargetRole(userId: string, role: string): Promise<void> {
+    await setDoc(
+      doc(db, "users", userId),
+      { careerTargetRole: role.trim(), updatedAt: new Date().toISOString() },
+      { merge: true }
+    );
+  },
+};
