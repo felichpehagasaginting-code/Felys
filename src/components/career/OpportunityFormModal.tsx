@@ -307,3 +307,37 @@ export function OpportunityFormModal({
                     required
                     value={company}
                     onChange={(e) => setCompany(e.target.value)}
+                    placeholder="Contoh: GoTo / Tokopedia / Djarum"
+                    className="w-full bg-[#FAF9FC] dark:bg-[#2F2B3A] border border-border rounded-xl px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-foreground mb-1">
+                    Posisi / Nama Program <span className="text-[#FF7A85]">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={role}
+                    onChange={(e) => setRole(e.target.value)}
+                    placeholder="Contoh: Frontend Engineer Intern"
+                    className="w-full bg-[#FAF9FC] dark:bg-[#2F2B3A] border border-border rounded-xl px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="block text-[11px] font-bold text-foreground mb-1">Tipe</label>
+                  <select
+                    value={type}
+                    onChange={(e) => setType(e.target.value as OpportunityType)}
+                    className="w-full bg-[#FAF9FC] dark:bg-[#2F2B3A] border border-border rounded-xl px-2.5 py-2 text-xs text-foreground"
+                  >
+                    <option value="internship">Magang</option>
+                    <option value="scholarship">Beasiswa</option>
+                    <option value="competition">Lomba</option>
+                    <option value="part_time">Part-Time</option>
+                    <option value="full_time">Full-Time</option>
+                  </select>
+                </div>
