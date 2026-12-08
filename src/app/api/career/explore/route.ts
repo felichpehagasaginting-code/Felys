@@ -72,3 +72,28 @@ export async function GET(req: Request) {
 
       if (res.ok) {
         const json = (await res.json()) as {
+          jobs?: {
+            id: number;
+            company_name?: string;
+            title?: string;
+            category?: string;
+            candidate_required_location?: string;
+            url?: string;
+            publication_date?: string;
+            tags?: string[];
+          }[];
+        };
+
+        const remoteItems: ExploreOpportunityItem[] = (json.jobs || []).slice(0, 20).map((j) => ({
+          id: `rem_${j.id}`,
+          company: j.company_name || "Remote Company",
+          role: j.title || "Tech Role",
+          category: j.category || "Software",
+          location: j.candidate_required_location || "Remote",
+          applyUrl: j.url || "https://remotive.com",
+          publishedAt: j.publication_date || new Date().toISOString(),
+          tags: Array.isArray(j.tags) ? j.tags.slice(0, 4) : [],
+          source: "Remotive Public API",
+        }));
+
+        items = [...CURATED_FALLBACK, ...remoteItems];
