@@ -12,6 +12,9 @@ export const IMPORTABLE_COLLECTIONS = [
   "recurring_bills",
   "debts",
   "notes",
+  "career_opportunities",
+  "career_portfolio",
+  "career_skills",
 ] as const;
 
 export type ImportableCollection = (typeof IMPORTABLE_COLLECTIONS)[number];
