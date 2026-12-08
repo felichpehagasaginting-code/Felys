@@ -265,3 +265,32 @@ export const useCareerStore = create<CareerState>((set, get) => ({
       if (s.id !== id) return s;
       target = { ...s, ...updates, updatedAt: nowIso };
       return target;
+    });
+    set({ skills: next });
+    saveLocal(KEYS.skills, next);
+    const uid = getCurrentUserId();
+    if (uid && target) {
+      await CareerRepo.saveSkill(uid, target);
+    }
+  },
+
+  logSkillHours: async (id, deltaHours) => {
+    const skill = get().skills.find((s) => s.id === id);
+    if (!skill) return;
+    const nextHours = Math.max(0, Number(skill.loggedHours || 0) + deltaHours);
+    const ratio = skill.targetHours > 0 ? nextHours / skill.targetHours : 0;
+    const autoLevel =
+      ratio >= 1 ? "job_ready" : ratio >= 0.45 ? "intermediate" : skill.level;
+    await get().updateSkill(id, { loggedHours: nextHours, level: autoLevel });
+  },
+
+  deleteSkill: async (id) => {
+    const next = get().skills.filter((s) => s.id !== id);
+    set({ skills: next });
+    saveLocal(KEYS.skills, next);
+    const uid = getCurrentUserId();
+    if (uid) {
+      await CareerRepo.deleteSkill(uid, id);
+    }
+  },
+}));
