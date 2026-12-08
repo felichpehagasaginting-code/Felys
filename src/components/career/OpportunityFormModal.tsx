@@ -32,3 +32,37 @@ import {
   ClipboardPaste,
 } from "lucide-react";
 import { toast } from "sonner";
+
+interface OpportunityFormModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  opportunityToEdit?: CareerOpportunity | null;
+}
+
+const DEFAULT_CHECKLIST: OpportunityChecklistItem[] = [
+  { id: "chk_cv", label: "CV / Resume terbaru", isDone: false },
+  { id: "chk_port", label: "Portofolio / GitHub relevan", isDone: false },
+];
+
+function toLocalDatetimeInput(iso?: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 16);
+}
+
+export function OpportunityFormModal({
+  isOpen,
+  onClose,
+  opportunityToEdit,
+}: OpportunityFormModalProps) {
+  const { addOpportunity, updateOpportunity } = useCareerStore();
+  const { courses } = useDataStore();
+
+  const [company, setCompany] = useState("");
+  const [role, setRole] = useState("");
+  const [type, setType] = useState<OpportunityType>("internship");
+  const [stage, setStage] = useState<OpportunityStage>("wishlist");
+  const [workMode, setWorkMode] = useState<WorkMode>("hybrid");
