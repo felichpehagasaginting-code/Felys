@@ -56,3 +56,16 @@ P10 dynamic import berat + Firestore source-of-truth (push lokal hanya bila remo
 - **Isolasi Cache Akun Ketat**: `felys_local_owner_uid` di `use-auth-store.ts` membersihkan cache akun lama saat logout/sesi hilang/pindah akun (teruji di `use-auth-store.test.ts`).
 - **Portabilitas Data Dua Arah**: `POST /api/user/import` (restore JSON backup merge) + import CSV mutasi bank di `DataPortabilityCard.tsx`.
 - **Kualitas Build, Rules & PWA**: ESLint flat config (`eslint.config.mjs`), `ignoreDuringBuilds: false` & `ignoreBuildErrors: false`, Playwright E2E di CI, validasi skema `firestore.rules` di semua subkoleksi, PWA cache `felys-cache-v3` (maks 60 entri) + manifest tunggal `/manifest.webmanifest`, lazy-load modal layout, serta **27 file test / 105 unit tests**.
+
+## 8. Ekspansi Tri-Mode & Perombakan Workspace (v3.0.0 — Des 2026)
+- **Mode ke-3: Mode Career & Portfolio (`academic | finance | career`)**:
+  - Store terisolasi `useCareerStore` (`src/stores/use-career-store.ts`) + `career.repo.ts` dengan sinkronisasi Firestore (`career_opportunities`, `career_portfolio`, `career_skills`, `users/{uid}.careerTargetRole`), pembersihan otomatis saat logout/ganti akun (`use-auth-store.ts`), validasi skema ketat di `firestore.rules`, dan dukungan penuh di Backup JSON Export/Import.
+  - **Engine Anti-Bentrok Jadwal Kuliah (`career-readiness.service.ts`)**: `detectClassScheduleConflicts()` & `suggestFreeSlotsForDay()` (timezone-safe WIB/UTC) memvalidasi jadwal tes/interview terhadap `courses[].schedules`, menampilkan warning + saran slot kosong di `OpportunityFormModal`, `OpportunityCard`, `CareerDashboardSection`, serta tool Fio AI.
+  - **Smart Capture, ATS CV PDF & Explore Legal**: Parser WA/IG/LinkedIn + OCR poster `tesseract.js` (`career-parser.ts`), generator CV ATS 1 halaman `jsPDF` (`career-cv-pdf.ts`), 3 halaman baru (`/career`, `/career/portfolio`, `/career/skills`), serta proxy legal Remotive Public API `GET /api/career/explore` (cache 30 menit + fallback Indonesia).
+- **Fio AI Core Workspace (21 Tools + Split-View)**:
+  - Penambahan 5 tool Career (`list_career_opportunities`, `create_career_opportunity`, `update_career_opportunity`, `delete_career_opportunity`, `manage_career_portfolio_and_skill`) di `fio-tools.service.ts` + konteks Tri-Mode di `ai-context.service.ts`.
+  - Transformasi `AIDrawer` menjadi **Docked Right Split-View** di desktop lebar (`xl+`, tanpa backdrop gelap), status `CRUD Aktif` / `Mode Lokal`, popover konteks Tri-Mode, Mode-Aware Command Hub, serta composer multi-baris (`Enter` kirim / `Shift+Enter` baris baru).
+- **Unified Minimalist Layout & Design System (`DESIGN.md`)**:
+  - Sidebar collapsible full-height (`252px ↔ 72px`) yang menyatukan Fio Launcher (`F`), Tri-Mode Switcher desktop, menu + live badge, Utility Dock (Pomodoro, Catatan Cepat, PDF Reader), dan footer akun.
+  - Slim Contextual Top Bar, penghapusan NavTabs ganda di desktop (`lg:hidden`), pembersihan floating widgets saat idle, kontras teks WCAG AA (`≥ 6.7:1`), dan `production` sebagai default branch resmi (`testing` untuk staging).
+  - **Verifikasi**: `npm run typecheck`, `npx eslint src --quiet`, **29 file / 114 unit tests**, dan `npm run build` lulus penuh.

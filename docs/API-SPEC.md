@@ -297,7 +297,7 @@ Dokumen ini mendefinisikan seluruh kontrak **API Routes / Route Handlers** dan *
 ### 5.3 Streaming AI Chat & Full CRUD Tool Calling ("Fio")
 - **Endpoint:** `POST /api/ai/chat`
 - **Headers:** `Content-Type: application/json`, `Authorization: Bearer <ID token>` (atau cookie `__session`), `Accept: text/plain`
-- **Deskripsi:** Streaming response interaktif via Vercel AI SDK (`streamText` + `maxSteps: 5`) dengan fallback model Gemini 2.5 Flash → 2.0 Flash → 1.5 Flash. Untuk user terautentikasi (`uid` terverifikasi + Firebase Admin aktif), Fio dibekali **16 server-side CRUD tools** (`src/server/services/fio-tools.service.ts`) mencakup rekening/saldo, transfer, transaksi atomik, budget, tabungan, utang, tagihan rutin, tugas, mata kuliah, dan target D-Day. Aksi hapus (`delete_*`) mewajibkan 1x konfirmasi di chat (`confirmed: true`).
+- **Deskripsi:** Streaming response interaktif via Vercel AI SDK (`streamText` + `maxSteps: 5`) dengan fallback model Gemini 2.5 Flash → 2.0 Flash → 1.5 Flash. Untuk user terautentikasi (`uid` terverifikasi + Firebase Admin aktif), Fio dibekali **21 server-side CRUD tools** (`src/server/services/fio-tools.service.ts`) mencakup rekening/saldo, transfer, transaksi atomik, budget, tabungan, utang, tagihan rutin, tugas, mata kuliah, target D-Day, serta karier/portofolio (`list_career_opportunities`, `create_career_opportunity`, `update_career_opportunity`, `delete_career_opportunity`, `manage_career_portfolio_and_skill`) yang otomatis memeriksa bentrok jadwal interview terhadap kelas kuliah. Aksi hapus (`delete_*`) mewajibkan 1x konfirmasi di chat (`confirmed: true`).
 - **Request Body:**
   ```json
   {
@@ -327,10 +327,14 @@ Dokumen ini mendefinisikan seluruh kontrak **API Routes / Route Handlers** dan *
 - **Deskripsi:** Memindahkan saldo antar dua akun dalam satu Firestore transaction + menulis 2 jurnal (`account_transfer_out` & `account_transfer_in`).
 
 ### 6.3 Export & Restore Backup Data Pengguna
-- **Endpoint Export:** `GET /api/user/export` — mengunduh seluruh koleksi data user dalam format JSON (`app: "Felys"`, `exportVersion: 1`).
+- **Endpoint Export:** `GET /api/user/export` — mengunduh seluruh koleksi data user (termasuk `career_opportunities`, `career_portfolio`, `career_skills`) dalam format JSON (`app: "Felys"`, `exportVersion: 1`).
 - **Endpoint Restore:** `POST /api/user/import` — memvalidasi payload backup JSON v1 via Zod lalu melakukan batch merge restore ke Firestore user.
 
-### 6.4 Client Error Telemetry & System Health
+### 6.4 Career Explore Public API Proxy
+- **Endpoint:** `GET /api/career/explore?q=<keyword>`
+- **Deskripsi:** Mengambil lowongan remote/magang legal dari Remotive Public API dengan cache 30 menit dan fallback daftar peluang mahasiswa Indonesia terkurasi saat offline/timeout.
+
+### 6.5 Client Error Telemetry & System Health
 - **Endpoint Health:** `GET /api/system/health` — melaporkan status `geminiAi`, `firebaseAdmin`, `rateLimiter`, dan metrik runtime.
 - **Endpoint Client Error:** `POST /api/system/client-error` — menerima laporan error browser (rate-limited 20/menit per IP, TTL 30 hari di `system_client_errors`).
 

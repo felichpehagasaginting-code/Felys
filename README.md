@@ -1,10 +1,10 @@
 <div align="center">
 
-# ✨ Felys (AI Assistant: "Fio")
+# ✨ Felys (Core AI: "Fio")
 
-**"Atur waktu, atur uang, tenang aja."**
+**"Atur waktu, atur uang, bangun karier — dalam satu ruang kerja."**
 
-*Platform produktivitas akademik & manajemen keuangan mahasiswa terintegrasi berbasis Contextual AI, Always-Open Web Companion, Multi-Account Allocation, & Offline-First Persistence.*
+*Platform produktivitas Tri-Mode (Akademik, Keuangan, Career & Portofolio) untuk mahasiswa berbasis Fio AI Core Split-Workspace, Multi-Account Ledger, & Offline-First Persistence.*
 
 [![Next.js](https://img.shields.io/badge/Next.js-15.5_(App_Router)-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
@@ -17,7 +17,7 @@
 
 <br />
 
-<img src="docs/felys-promo-infographic.png" alt="Infografis Promosi Felys — Atur Waktu, Atur Uang, Tenang Aja" width="560" />
+<img src="docs/felys-promo-infographic.png" alt="Infografis Promosi Felys v3.0 — Tri-Mode Student Workspace & Fio AI" width="560" />
 
 </div>
 
@@ -27,7 +27,7 @@
 
 Sebagai mahasiswa, dua beban terbesar dalam keseharian adalah **deadline tugas kuliah yang menumpuk** dan **keuangan/uang saku yang cepat habis**. Seringkali aplikasi pencatat tugas dan aplikasi keuangan terpisah, sehingga mahasiswa tidak menyadari korelasi bahwa saat deadline menumpuk, pengeluaran impulsif untuk kopi, jajan, dan nongkrong ikut melonjak.
 
-**Felys** hadir sebagai solusi all-in-one dengan **Dual-Mode System** (*Mode Akademik* & *Mode Keuangan*) yang disatukan oleh asisten AI pintar bernama **Fio**, serta dirancang khusus sebagai **Always-Open Companion** yang ringan dan hemat daya baterai di laptop mahasiswa.
+**Felys** hadir sebagai solusi all-in-one dengan **Tri-Mode System** (*Mode Akademik*, *Mode Keuangan*, dan *Mode Career & Portfolio*) yang disatukan oleh **Fio AI Core Workspace**, serta dirancang dengan antarmuka editorial yang tenang, minimalis, dan ramah mata untuk dipakai belajar sepanjang hari.
 
 ---
 
@@ -52,10 +52,16 @@ Sebagai mahasiswa, dua beban terbesar dalam keseharian adalah **deadline tugas k
   - 🔴 **Overbudget** ($\ge 100\%$)
 - **Kantong Dana Darurat & Celengan Impian (*Savings Goals*):** Sisihkan tabungan khusus laptop baru, liburan semester, atau dana darurat kosan secara otomatis.
 
-### 🤖 3. Engine Asisten AI "Fio" (Full CRUD Agent & Insight Lintas Mode)
-- **Full CRUD via Tool Calling (16 Server-Side Tools):** Fio bukan sekadar chatbot baca-saja — user yang sudah login bisa langsung memerintahkan Fio untuk mengubah saldo rekening (*"Ubah saldo Superbank jadi 15.558.000"*), mencatat/edit/hapus transaksi atomik, transfer antar akun, mengatur budget, menambah/menyelesaikan tugas kuliah, mengelola tabungan/utang/tagihan rutin, hingga mengatur target D-Day secara real-time lintas perangkat (dengan konfirmasi 1x untuk aksi hapus).
-- **Insight Lintas Mode (Cross-Mode Heuristics):** Mendeteksi otomatis saat pengguna memiliki $\ge 2$ deadline mendesak ($\le 7$ hari) dan pengeluaran non-esensial sudah $\ge 70\%$, lalu memberikan saran solutif.
-- **Streaming Chat Drawer & Salin 1-Klik:** Obrolan interaktif real-time ditenagai **Google Gemini API** (`gemini-2.5-flash` $\rightarrow$ `2.0-flash` $\rightarrow$ `1.5-flash`), dilengkapi waktu 24-jam WIB akurat, tombol Salin 1-klik, dan dukungan scroll mouse bebas konflik Lenis.
+### 🤖 3. Fio AI Core Workspace (21 Server-Side Tools & Docked Split-View)
+- **Full CRUD via Tool Calling (21 Server-Side Tools):** User yang sudah login bisa langsung memerintahkan Fio untuk mengubah saldo rekening (*"Ubah saldo Superbank jadi 15.558.000"*), mencatat/edit/hapus transaksi atomik, transfer antar akun, mengatur budget, menambah/menyelesaikan tugas kuliah, mengelola tabungan/utang/tagihan rutin, mengatur D-Day, hingga mencatat peluang magang/beasiswa, portofolio, dan skill roadmap lintas perangkat (dengan konfirmasi 1x untuk aksi hapus).
+- **Docked Split-View & Command Hub:** Di desktop lebar (`xl+`), Fio tampil berdampingan (*side-by-side*) tanpa memblokir layar utama sehingga mutasi data terlihat *live*, dilengkapi composer multi-baris (`Enter` / `Shift+Enter`), status akses (`CRUD Aktif` / `Mode Lokal`), dan tombol Salin 1-klik.
+- **Insight Lintas Mode (Tri-Mode Heuristics):** Mendeteksi otomatis saat pengguna memiliki $\ge 2$ deadline mendesak ($\le 7$ hari), pengeluaran non-esensial $\ge 70\%$, atau jadwal interview yang berbenturan dengan jam kuliah.
+
+### 💼 4. Mode Career & Portfolio (Sky Blue `#2563EB`)
+- **Pipeline Peluang & Explore Legal:** Lacak lamaran magang, beasiswa, lomba, dan part-time dari `wishlist` hingga `accepted`, plus tab **Explore Peluang Publik** via `GET /api/career/explore` (Remotive Public API + fallback peluang mahasiswa Indonesia).
+- **Engine Anti-Bentrok Jadwal Kuliah:** Memeriksa otomatis setiap jadwal tes/interview terhadap `courses[].schedules` (WIB/UTC-safe) dan menyarankan slot jam kosong bebas kelas secara *live*.
+- **Smart Capture (Teks + OCR Poster):** Tempel teks lowongan WA/IG/LinkedIn atau unggah gambar poster (`tesseract.js`) untuk mengisi form peluang otomatis.
+- **Portofolio, Tarik Tugas Kuliah & CV PDF ATS:** Impor tugas kuliah yang sudah selesai menjadi proyek portofolio, pantau Skill Roadmap (`+1 Jam Latihan`), dan unduh **CV PDF ramah ATS** 1 halaman (`jsPDF`), plus tombol 1-klik *"Catat Uang Saku ke Keuangan"* saat `accepted`.
 
 ---
 
@@ -122,7 +128,7 @@ Dirancang khusus agar tab Felys dapat dibuka sepanjang hari di latar belakang ta
 | 🛡️ **Proteksi AI & Rate Limiting** | Keamanan token Firebase Auth + sliding-window rate limiter (maksimal 50 request/24 jam per akun) untuk mencegah lonjakan kuota API. |
 | 📳 **Haptic Tactile & Undo Toast** | Getaran tactile pada perangkat mobile PWA, konfirmasi hapus data, serta **Tombol Undo (Batalkan)** 5 detik untuk memulihkan catatan yang tidak sengaja terhapus. |
 | 📱 **Progressive Web App (PWA)** | Install ke layar utama iPhone/Android dengan service worker `felys-cache-v3` (batas 60 entri), manifest tunggal `/manifest.webmanifest`, dan ikon kustom dual-mode. |
-| ⌨️ **10 Prinsip Heuristik Nielsen & Command Palette** | Command Palette (`Ctrl+K` / tombol mobile), pusat bantuan & pintasan (`?`), `FinanceNavTabs`, dirty-form guard (`useUnsavedChanges`), tombol *Reset Filter* & clear pencarian, pesan error ramah pengguna (`error-messages.ts`), dan *Skip-to-Content* WCAG. |
+| 🧭 **Unified Workspace & Collapsible Sidebar** | Sidebar full-height (`252px ↔ 72px`) menyatukan Tri-Mode Switcher, Fio Launcher (`F`), navigasi + live counter, dan Utility Dock (Pomodoro, Catatan Cepat, PDF Reader) tanpa *floating clutter* saat idle. |
 | 🔁 **Offline Sync Queue & Cross-Device Atomic Sync** | Mutasi saldo & transfer berkomitmen lewat server API atomik dengan `idempotencyKey`, `experimentalAutoDetectLongPolling` untuk iOS Safari/PWA, serta antrean offline persisten yang otomatis *flush* saat `window.online`. |
 | 📦 **Backup Export/Restore JSON & Import CSV** | Portabilitas data dua arah di Pengaturan: unduh backup JSON lengkap (`/api/user/export`), pulihkan backup JSON (`/api/user/import`), dan impor massal mutasi bank/spreadsheet CSV. |
 
@@ -251,7 +257,7 @@ Akses aplikasi melalui browser di **`http://localhost:3000`**.
 ```bash
 npm run typecheck   # Validasi TypeScript (tsc --noEmit)
 npm run lint        # Validasi ESLint flat config
-npm test            # Jalankan 27 suite / 105 unit tests (Vitest)
+npm test            # Jalankan 29 suite / 114 unit tests (Vitest)
 npm run test:e2e    # Jalankan E2E smoke tests (Playwright)
 npm run build       # Build produksi (strict TypeScript + ESLint aktif)
 npm run start

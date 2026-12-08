@@ -4,7 +4,8 @@ Indeks dokumen. Kalau ada perbedaan antara dokumen lama dan kode, **kode + `SPEC
 
 | Dokumen | Status | Isi |
 | :--- | :--- | :--- |
-| [SPEC-V2.md](SPEC-V2.md) | **Sumber kebenaran** | Kontrak data & daftar fitur yang benar-benar live per Des 2026. |
+| [SPEC-V2.md](SPEC-V2.md) | **Sumber kebenaran** | Kontrak data & daftar fitur yang benar-benar live (v3.0 Tri-Mode). |
+| [DESIGN.md](../DESIGN.md) | **Arah Desain** | Design direction, token warna WCAG AA, dan guardrail antislop. |
 | [OPERATIONS.md](OPERATIONS.md) | Aktif | Env vars, TTL Firestore, deployment, checklist keamanan. |
 | [PRD.md](PRD.md) | Referensi produk | Persona, problem statement, KPI. |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Referensi teknis | Layer, service, alur data. |

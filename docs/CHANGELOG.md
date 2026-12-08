@@ -1,5 +1,20 @@
 # Felys Changelog
 
+## [3.0.0] - 2026-12-08
+
+### Mode ke-3: Mode Career & Portfolio (Tri-Mode)
+- **Ekspansi Tri-Mode (`academic | finance | career`)**: Tema Sky Blue (`#2563EB` / `#60A5FA`), switcher 3-segmen di Sidebar & Mobile Top Bar, shortcut siklik `M`, dan opsi mode default di Pengaturan.
+- **3 Halaman Baru & Explore Peluang Legal**: `/career` (Pipeline Peluang + tab *Explore Peluang Publik* berbasis `GET /api/career/explore` Remotive Public API dengan cache 30 menit + fallback Indonesia), `/career/portfolio` (Tarik Tugas Selesai 1-klik + **Unduh CV PDF ATS** via `jsPDF`), dan `/career/skills` (Target Role, Career Readiness Score 0–100, & `+1 Jam Latihan`).
+- **Anti-Bentrok Jadwal Kuliah Otomatis**: `career-readiness.service.ts` mendeteksi irisan jadwal interview/tes terhadap `courses[].schedules` (timezone-safe WIB/UTC) secara *live* di `OpportunityFormModal`, `OpportunityCard`, `CareerDashboardSection`, dan Fio AI, lengkap dengan saran slot jam kosong.
+- **Smart Capture & Bridge Keuangan**: Auto-parse teks lowongan WA/IG/LinkedIn + OCR poster (`tesseract.js`), serta tombol 1-klik *"Catat Uang Saku ke Keuangan"* saat tahap peluang `accepted`.
+- **Isolated Store, Rules & Portability**: `useCareerStore` + `career.repo.ts` terisolasi penuh (auto-wipe saat logout/ganti akun), aturan skema ketat di `firestore.rules` (ter-deploy ke `felys-673ef`), serta tercakup di Backup JSON Export/Import.
+
+### Perombakan Menyeluruh Layout, Sidebar & Fio AI Core Workspace
+- **Unified Workspace Shell & Collapsible Sidebar**: Sidebar full-height (`252px ↔ 72px`) menggabungkan Fio Command Launcher (`F`), Tri-Mode Switcher tunggal desktop, navigasi aktif + badge `tabular-nums`, Utility Dock (**Pomodoro**, **Catatan Cepat**, **PDF Reader**), dan footer akun + sinkronisasi.
+- **Zero Redundancy & WCAG AA (`DESIGN.md`)**: Slim Top Bar (breadcrumb + `Ctrl+K` + 1 primary CTA + Fio toggle), `NavTabs` dibatasi `lg:hidden`, floating widgets tersembunyi saat idle, kontras teks ≥ 6.7:1, dan `NLPQuickBar` otomatis meneruskan perintah kompleks ke Fio AI.
+- **Fio AI Core Split-View (21 Server-Side Tools)**: Panel kanan **Docked Split-View** di `xl+` tanpa backdrop gelap, status `CRUD Aktif` / `Mode Lokal`, popover konteks Tri-Mode, Mode-Aware Command Hub, composer multi-baris (`Enter` / `Shift+Enter`), dan 5 tool baru Career + peringatan bentrok kelas kuliah.
+- **Branching & Deployment**: Default branch GitHub & Production Branch Vercel resmi dipindahkan ke `production` (dengan `testing` untuk staging), dan seluruh **29 file / 114 unit tests** lulus.
+
 ## [2.2.0] - 2026-12-07
 
 ### Fio AI Full CRUD (Tool / Function Calling)
