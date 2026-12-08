@@ -222,3 +222,35 @@ export function calculateCareerReadiness(
   const label: CareerReadinessSummary["label"] =
     score >= 80
       ? "Sangat Siap"
+      : score >= 60
+        ? "Siap Magang"
+        : score >= 30
+          ? "Berkembang"
+          : "Baru Mulai";
+
+  return {
+    score,
+    skillScore,
+    portfolioScore,
+    checklistScore,
+    pipelineScore,
+    label,
+  };
+}
+
+export interface TriModeCareerInsight {
+  id: string;
+  severity: "urgent" | "warning" | "info";
+  title: string;
+  message: string;
+}
+
+/**
+ * Menghasilkan Tri-Mode Insights (Career <-> Akademik <-> Keuangan).
+ */
+export function buildTriModeCareerInsights(
+  opportunities: CareerOpportunity[],
+  tasks: Task[],
+  courses: Course[],
+  savingsGoals: SavingsGoal[]
+): TriModeCareerInsight[] {
