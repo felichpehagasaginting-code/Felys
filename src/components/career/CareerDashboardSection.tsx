@@ -58,3 +58,33 @@ export function CareerDashboardSection({
             <span className="text-3xl font-extrabold text-[#3B82F6]">{readiness.score}%</span>
             <span className="text-xs text-muted truncate">{targetRole}</span>
           </div>
+          <div className="h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-[#3B82F6] transition-all duration-500"
+              style={{ width: `${readiness.score}%` }}
+            />
+          </div>
+        </div>
+
+        <Link
+          href="/career"
+          className="p-5 rounded-3xl bg-surface border border-border shadow-soft hover:border-[#3B82F6]/50 transition-all flex flex-col justify-between"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-muted uppercase tracking-wider">
+              Pipeline Aktif
+            </span>
+            <Briefcase className="w-4 h-4 text-[#3B82F6]" />
+          </div>
+          <div className="mt-2">
+            <span className="text-3xl font-extrabold text-foreground">{activeOpps.length}</span>
+            <p className="text-xs text-muted mt-0.5">
+              {interviewOpps.length} tahap Tes/Interview atau Offer
+            </p>
+          </div>
+        </Link>
+
+        <Link
+          href="/career/portfolio"
+          className="p-5 rounded-3xl bg-surface border border-border shadow-soft hover:border-[#3B82F6]/50 transition-all flex flex-col justify-between"
+        >
