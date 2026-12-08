@@ -190,3 +190,35 @@ export function calculateCareerReadiness(
   // 1. Skill Score (max 35)
   const skillAvg =
     skills.length > 0
+      ? skills.reduce((sum, s) => {
+          const base = s.level === "job_ready" ? 1 : s.level === "intermediate" ? 0.65 : 0.3;
+          const hourRatio = s.targetHours > 0 ? Math.min(1, s.loggedHours / s.targetHours) : base;
+          return sum + Math.max(base, hourRatio);
+        }, 0) / skills.length
+      : 0;
+  const skillScore = Math.round(skillAvg * 35);
+
+  // 2. Portfolio Score (max 30 — ideal >= 3 item)
+  const portfolioScore = Math.round(Math.min(1, portfolio.length / 3) * 30);
+
+  // 3. Checklist Readiness Score (max 20)
+  const activeOpps = opportunities.filter((o) => o.stage !== "rejected");
+  const allChecks = activeOpps.flatMap((o) => o.checklist || []);
+  const checkRatio =
+    allChecks.length > 0
+      ? allChecks.filter((c) => c.isDone).length / allChecks.length
+      : activeOpps.length > 0
+        ? 0.5
+        : 0;
+  const checklistScore = Math.round(checkRatio * 20);
+
+  // 4. Pipeline Activity Score (max 15)
+  const progressed = opportunities.filter((o) =>
+    ["applied", "test_interview", "offer", "accepted"].includes(o.stage)
+  ).length;
+  const pipelineScore = Math.round(Math.min(1, progressed / 3) * 15);
+
+  const score = Math.min(100, skillScore + portfolioScore + checklistScore + pipelineScore);
+  const label: CareerReadinessSummary["label"] =
+    score >= 80
+      ? "Sangat Siap"
