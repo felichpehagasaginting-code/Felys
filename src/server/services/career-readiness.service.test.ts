@@ -77,3 +77,29 @@ describe("calculateCareerReadiness & Tri-Mode Insights", () => {
           targetHours: 20,
           loggedHours: 20,
           updatedAt: "2026-12-01T00:00:00Z",
+        },
+      ]
+    );
+    expect(res.score).toBeGreaterThan(50);
+    expect(res.score).toBeLessThanOrEqual(100);
+  });
+
+  it("surfaces urgent insight when interview clashes with class", () => {
+    const opps: CareerOpportunity[] = [
+      {
+        id: "o_clash",
+        company: "Shopee",
+        role: "Backend Intern",
+        type: "internship",
+        stage: "test_interview",
+        interviewDate: "2026-12-08T13:30:00",
+        interviewDurationMinutes: 60,
+        checklist: [],
+        createdAt: "2026-12-01T00:00:00Z",
+        updatedAt: "2026-12-01T00:00:00Z",
+      },
+    ];
+    const insights = buildTriModeCareerInsights(opps, [], sampleCourses, []);
+    expect(insights.some((i) => i.severity === "urgent" && i.message.includes("Security Networking"))).toBe(true);
+  });
+});
