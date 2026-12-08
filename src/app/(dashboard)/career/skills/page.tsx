@@ -212,3 +212,39 @@ export default function CareerSkillsPage() {
           title="Belum Ada Skill di Roadmap"
           description="Tambahkan 3–5 skill kunci untuk target peranmu (misal TypeScript, SQL, Figma, Public Speaking) dan catat progres jam belajarmu."
           primaryAction={{
+            label: "Tambah Skill Pertama",
+            onClick: () => setIsAddOpen(true),
+            variant: "primary",
+            icon: <Plus className="w-3.5 h-3.5" />,
+          }}
+        />
+      )}
+
+      <Modal open={isAddOpen} onOpenChange={(open) => !open && setIsAddOpen(false)}>
+        <ModalContent title="Tambah Skill Roadmap" className="max-w-md">
+          <form onSubmit={handleAddSkill} className="space-y-3 pt-1">
+            <div>
+              <label className="block text-xs font-bold mb-1">Nama Skill *</label>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Contoh: TypeScript / SQL / UI Design"
+                className="w-full bg-[#FAF9FC] dark:bg-[#2F2B3A] border border-border rounded-xl px-3 py-2 text-xs"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold mb-1">Kategori</label>
+                <input
+                  type="text"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  placeholder="Teknis / Soft Skill"
+                  className="w-full bg-[#FAF9FC] dark:bg-[#2F2B3A] border border-border rounded-xl px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold mb-1">Target Jam</label>
+                <input
