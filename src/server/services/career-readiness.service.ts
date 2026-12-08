@@ -286,3 +286,34 @@ export function buildTriModeCareerInsights(
     const diffH = (new Date(o.interviewDate).getTime() - now) / (1000 * 3600);
     return diffH >= 0 && diffH <= 48;
   });
+  if (soonInterview && urgentTasks.length > 0) {
+    insights.push({
+      id: `task_interview_${soonInterview.id}`,
+      severity: "warning",
+      title: "Padat: Interview & Deadline Tugas",
+      message: `Interview ${soonInterview.company} kurang dari 48 jam lagi bersamaan dengan ${urgentTasks.length} tugas kuliah mendesak (${urgentTasks[0].title}). Selesaikan tugas dulu malam ini!`,
+    });
+  }
+
+  // 3. Proyeksi uang saku magang/offer terhadap celengan impian
+  const paidOpp = opportunities.find(
+    (o) =>
+      (o.stage === "offer" || o.stage === "accepted") &&
+      typeof o.estimatedStipend === "number" &&
+      o.estimatedStipend > 0
+  );
+  const activeGoal = savingsGoals.find((g) => !g.isCompleted && g.targetAmount > g.currentAmount);
+  if (paidOpp && paidOpp.estimatedStipend && activeGoal) {
+    const remaining = activeGoal.targetAmount - activeGoal.currentAmount;
+    const monthlySave = Math.round(paidOpp.estimatedStipend * 0.35);
+    const months = Math.max(1, Math.ceil(remaining / Math.max(1, monthlySave)));
+    insights.push({
+      id: `stipend_goal_${paidOpp.id}`,
+      severity: "info",
+      title: "Dampak Uang Saku ke Celengan Impian",
+      message: `Jika menyisihkan 35% uang saku ${paidOpp.company} (~Rp ${monthlySave.toLocaleString("id-ID")}/bln), target "${activeGoal.title}" bisa tercapai dalam ±${months} bulan!`,
+    });
+  }
+
+  return insights.slice(0, 3);
+}
