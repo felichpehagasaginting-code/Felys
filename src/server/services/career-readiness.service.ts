@@ -62,3 +62,35 @@ function extractEventDayAndMinutes(
       const min = parseInt(m[5], 10);
       const utcDay = new Date(Date.UTC(y, mo, d)).getUTCDay();
       const dayOfWeek = (utcDay === 0 ? 7 : utcDay) as 1 | 2 | 3 | 4 | 5 | 6 | 7;
+      return { dayOfWeek, minutes: h * 60 + min };
+    }
+  }
+
+  const dt = new Date(trimmed);
+  if (Number.isNaN(dt.getTime())) return null;
+
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Jakarta",
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).formatToParts(dt);
+    const wd = parts.find((p) => p.type === "weekday")?.value || "";
+    const hh = parseInt(parts.find((p) => p.type === "hour")?.value || "0", 10) % 24;
+    const mm = parseInt(parts.find((p) => p.type === "minute")?.value || "0", 10);
+    const dayOfWeek = WEEKDAY_MAP[wd] || getFelysDayOfWeek(dt);
+    return { dayOfWeek, minutes: hh * 60 + mm };
+  } catch {
+    return {
+      dayOfWeek: getFelysDayOfWeek(dt),
+      minutes: dt.getHours() * 60 + dt.getMinutes(),
+    };
+  }
+}
+
+/**
+ * Deteksi bentrok jadwal Career (interview / tes online / acara) terhadap jadwal kuliah user.
+ * Memeriksa semua `course.schedules` pada hari yang sama dengan overlap rentang menit.
+ */
