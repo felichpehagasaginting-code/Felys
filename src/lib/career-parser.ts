@@ -57,3 +57,33 @@ function parseDeadlineFromText(text: string): string | undefined {
 
   // Format Indonesia: "25 Desember 2026" atau "25 Des"
   const idMatch = text.match(
+    /\b(\d{1,2})\s+(januari|jan|februari|feb|maret|mar|april|apr|mei|may|juni|jun|juli|jul|agustus|agu|aug|september|sep|oktober|okt|oct|november|nov|desember|des|dec)(?:\s+(20\d{2}))?\b/i
+  );
+  if (idMatch) {
+    const day = parseInt(idMatch[1], 10);
+    const monthIdx = MONTH_MAP[idMatch[2].toLowerCase()];
+    const year = idMatch[3] ? parseInt(idMatch[3], 10) : new Date().getFullYear();
+    const d = new Date(year, monthIdx, day, 23, 59, 0);
+    if (!Number.isNaN(d.getTime())) return d.toISOString();
+  }
+
+  return undefined;
+}
+
+/**
+ * Smart Capture Parser:
+ * Mengubah teks bebas dari WhatsApp, caption Instagram, LinkedIn, atau hasil OCR poster
+ * menjadi draft peluang karier terstruktur tanpa scraping ilegal.
+ */
+export function parseCareerOpportunityText(rawText: string): ParsedOpportunityDraft {
+  const text = rawText.replace(/\r/g, "").trim();
+  const lower = text.toLowerCase();
+
+  // 1. Deteksi tipe peluang
+  let type: OpportunityType = "internship";
+  if (/(beasiswa|scholarship|lpdp|djarum|kip)/i.test(lower)) {
+    type = "scholarship";
+  } else if (/(lomba|hackathon|competition|gemastik|pkm|olimpiade|case\s*comp)/i.test(lower)) {
+    type = "competition";
+  } else if (/(part[\s-]*time|freelance|asisten|aslab)/i.test(lower)) {
+    type = "part_time";
