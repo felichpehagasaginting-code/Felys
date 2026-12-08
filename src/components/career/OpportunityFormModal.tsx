@@ -101,3 +101,37 @@ export function OpportunityFormModal({
         opportunityToEdit.checklist?.length ? opportunityToEdit.checklist : DEFAULT_CHECKLIST
       );
     } else {
+      setCompany("");
+      setRole("");
+      setType("internship");
+      setStage("wishlist");
+      setWorkMode("hybrid");
+      setLocation("");
+      setDeadline("");
+      setInterviewDate("");
+      setInterviewDuration("60");
+      setStipend("");
+      setApplyUrl("");
+      setNotes("");
+      setChecklist(DEFAULT_CHECKLIST);
+    }
+    setShowSmartCapture(false);
+    setCaptureText("");
+  }, [isOpen, opportunityToEdit]);
+
+  // LIVE deteksi bentrok jadwal tes/interview terhadap jadwal kuliah user!
+  const classConflicts = useMemo(() => {
+    if (!interviewDate) return [];
+    const iso = new Date(interviewDate).toISOString();
+    return detectClassScheduleConflicts(iso, courses, Number(interviewDuration) || 60);
+  }, [interviewDate, interviewDuration, courses]);
+
+  const suggestedFreeSlots = useMemo(() => {
+    if (classConflicts.length === 0 || !interviewDate) return [];
+    return suggestFreeSlotsForDay(
+      new Date(interviewDate).toISOString(),
+      courses,
+      Number(interviewDuration) || 60
+    );
+  }, [classConflicts.length, interviewDate, interviewDuration, courses]);
+
