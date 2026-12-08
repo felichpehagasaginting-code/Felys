@@ -710,7 +710,7 @@ export default function SettingsPage() {
             <Layers className="w-4 h-4 text-accent" />
             <span>Mode Default Saat Buka Aplikasi (&ldquo;Last Open&rdquo;)</span>
           </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <button
               onClick={() => {
                 triggerHaptic("light");
@@ -724,7 +724,7 @@ export default function SettingsPage() {
             >
               <span className="text-xs font-bold text-foreground block">Mode Akademik</span>
               <span className="text-[11px] text-muted block mt-0.5">
-                Fokus manajemen tugas & deadline kuliah
+                Fokus manajemen tugas &amp; deadline kuliah
               </span>
             </button>
 
@@ -741,7 +741,24 @@ export default function SettingsPage() {
             >
               <span className="text-xs font-bold text-foreground block">Mode Keuangan</span>
               <span className="text-[11px] text-muted block mt-0.5">
-                Fokus pencatatan uang saku, rekening & budget
+                Fokus pencatatan uang saku, rekening &amp; budget
+              </span>
+            </button>
+
+            <button
+              onClick={() => {
+                triggerHaptic("light");
+                setActiveMode("career");
+              }}
+              className={`p-4 rounded-2xl border text-left transition-all ${
+                activeMode === "career"
+                  ? "bg-[#E8F1FF] dark:bg-[#1E2B42] border-[#3B82F6] ring-2 ring-[#60A5FA] shadow-soft"
+                  : "bg-surface border-border hover:bg-black/5 dark:hover:bg-white/5"
+              }`}
+            >
+              <span className="text-xs font-bold text-foreground block">Mode Career</span>
+              <span className="text-[11px] text-muted block mt-0.5">
+                Fokus magang, beasiswa, portofolio &amp; skill
               </span>
             </button>
           </div>
