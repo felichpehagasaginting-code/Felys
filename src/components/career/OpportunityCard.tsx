@@ -215,3 +215,34 @@ export function OpportunityCard({ opportunity, onEdit }: OpportunityCardProps) {
                   className={cn(
                     "inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-semibold border transition-all",
                     c.isDone
+                      ? "bg-[#E0FBF2] dark:bg-[#1C332B] border-[#37B98F]/40 text-[#1F8766] dark:text-[#7FE3C0]"
+                      : "bg-background border-border text-muted hover:text-foreground"
+                  )}
+                >
+                  <CheckCircle2 className="w-3 h-3" />
+                  <span>{c.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Bottom: Quick stage selector + Tri-mode Finance sync button */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/60">
+          <select
+            value={opportunity.stage}
+            aria-label="Ubah tahap lamaran"
+            onChange={(e) => {
+              triggerHaptic("light");
+              updateOpportunityStage(opportunity.id, e.target.value as OpportunityStage);
+            }}
+            className="bg-background border border-border rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
+          >
+            <option value="wishlist">Tahap: Wishlist</option>
+            <option value="applied">Tahap: Applied</option>
+            <option value="test_interview">Tahap: Tes / Interview</option>
+            <option value="offer">Tahap: Offer</option>
+            <option value="accepted">Tahap: Diterima</option>
+            <option value="rejected">Tahap: Ditolak</option>
+          </select>
+
