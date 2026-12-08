@@ -79,7 +79,7 @@ export default function RootLayout({
                 }
 
                 var mode = localStorage.getItem('felys_active_mode');
-                if (mode === 'academic' || mode === 'finance') {
+                if (mode === 'academic' || mode === 'finance' || mode === 'career') {
                   document.documentElement.setAttribute('data-mode', mode);
                 }
               } catch (e) {}
