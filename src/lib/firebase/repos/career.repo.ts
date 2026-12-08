@@ -23,3 +23,29 @@ function cleanData<T extends Record<string, unknown>>(obj: T): Partial<T> {
 
 export const CareerRepo = {
   // --- OPPORTUNITIES ---
+  subscribeOpportunities(
+    userId: string,
+    cb: (items: CareerOpportunity[]) => void
+  ): Unsubscribe {
+    const ref = collection(db, "users", userId, "career_opportunities");
+    return onSnapshot(
+      ref,
+      (snap) => {
+        const list: CareerOpportunity[] = snap.docs.map((d) => ({
+          ...(d.data() as Omit<CareerOpportunity, "id">),
+          id: d.id,
+        }));
+        cb(list);
+      },
+      (err) => console.warn("Career opportunities listener error:", err)
+    );
+  },
+
+  async saveOpportunity(userId: string, item: CareerOpportunity): Promise<void> {
+    const ref = doc(db, "users", userId, "career_opportunities", item.id);
+    const { id: _id, ...rest } = item;
+    await setDoc(ref, cleanData(rest as Record<string, unknown>), { merge: true });
+  },
+
+  async deleteOpportunity(userId: string, id: string): Promise<void> {
+    await deleteDoc(doc(db, "users", userId, "career_opportunities", id));
