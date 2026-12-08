@@ -351,3 +351,42 @@ export default function CareerPortfolioPage() {
                   placeholder="Next.js, TypeScript, Figma"
                   className="w-full bg-[#FAF9FC] dark:bg-[#2F2B3A] border border-border rounded-xl px-3 py-2 text-xs"
                 />
+              </div>
+              <div>
+                <label className="block text-xs font-bold mb-1">Link GitHub / Demo</label>
+                <input
+                  type="url"
+                  value={link}
+                  onChange={(e) => setLink(e.target.value)}
+                  placeholder="https://..."
+                  className="w-full bg-[#FAF9FC] dark:bg-[#2F2B3A] border border-border rounded-xl px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" size="sm" variant="ghost" onClick={() => setIsAddOpen(false)}>
+                Batal
+              </Button>
+              <Button type="submit" size="sm" variant="career" className="rounded-xl font-bold">
+                Simpan
+              </Button>
+            </div>
+          </form>
+        </ModalContent>
+      </Modal>
+
+      <ConfirmDialog
+        isOpen={Boolean(itemToDelete)}
+        onClose={() => setItemToDelete(null)}
+        onConfirm={async () => {
+          if (itemToDelete) {
+            await deletePortfolioItem(itemToDelete.id);
+            toast.info(`"${itemToDelete.title}" dihapus dari portofolio.`);
+          }
+        }}
+        title="Hapus Item Portofolio?"
+        description={`"${itemToDelete?.title || ""}" akan dihapus dari daftar portofolio kamu.`}
+      />
+    </div>
+  );
+}
