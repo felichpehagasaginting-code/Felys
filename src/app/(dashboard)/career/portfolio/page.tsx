@@ -155,3 +155,42 @@ export default function CareerPortfolioPage() {
             onClick={() => setIsAddOpen(true)}
             className="rounded-2xl text-xs font-bold"
           >
+            <Plus className="w-4 h-4" />
+            <span>Tambah Item</span>
+          </Button>
+        </div>
+      </div>
+
+      {/* Tri-Mode Synergy Banner: Promosikan Tugas Kuliah yang Selesai */}
+      {completedTasks.length > 0 && (
+        <div className="p-4 rounded-3xl bg-[#EDE5FF]/50 dark:bg-[#2E2838] border border-[#B69CFF]/40 space-y-2.5">
+          <div className="flex items-center gap-2 text-xs font-bold text-foreground">
+            <GraduationCap className="w-4 h-4 text-[#7C5CFA]" />
+            <span>Tarik dari Tugas Kuliah yang Sudah Selesai ({completedTasks.length})</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {completedTasks.slice(0, 5).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => handlePromoteTask(t.id)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface border border-border text-xs font-semibold text-foreground hover:border-[#3B82F6] transition-all"
+              >
+                <Sparkles className="w-3 h-3 text-[#3B82F6]" />
+                <span className="truncate max-w-[200px]">{t.title}</span>
+                <span className="text-[10px] font-bold text-[#3B82F6]">+ Jadikan Portofolio</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Portfolio Grid */}
+      {portfolio.length > 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {portfolio.map((item) => (
+            <div
+              key={item.id}
+              className="p-5 rounded-3xl bg-surface border border-border shadow-soft flex flex-col justify-between gap-3"
+            >
+              <div className="space-y-2">
