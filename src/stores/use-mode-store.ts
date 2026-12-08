@@ -1,10 +1,15 @@
 "use client";
 
 import { create } from "zustand";
+import type { AppMode } from "@/types/career";
+
+export type { AppMode };
+
+const MODE_ORDER: AppMode[] = ["academic", "finance", "career"];
 
 interface ModeState {
-  activeMode: "academic" | "finance";
-  setActiveMode: (mode: "academic" | "finance") => void;
+  activeMode: AppMode;
+  setActiveMode: (mode: AppMode) => void;
   toggleMode: () => void;
   initMode: () => void;
 }
@@ -17,8 +22,8 @@ export const useModeStore = create<ModeState>((set, get) => ({
   initMode: () => {
     if (typeof window === "undefined") return;
     try {
-      const saved = localStorage.getItem(MODE_STORAGE_KEY) as "academic" | "finance" | null;
-      if (saved === "academic" || saved === "finance") {
+      const saved = localStorage.getItem(MODE_STORAGE_KEY) as AppMode | null;
+      if (saved === "academic" || saved === "finance" || saved === "career") {
         set({ activeMode: saved });
         document.documentElement.setAttribute("data-mode", saved);
       }
@@ -32,13 +37,16 @@ export const useModeStore = create<ModeState>((set, get) => ({
     if (typeof window !== "undefined") {
       try {
         localStorage.setItem(MODE_STORAGE_KEY, mode);
-      } catch (e) {}
+      } catch {
+        // Ignore storage quota error
+      }
       document.documentElement.setAttribute("data-mode", mode);
     }
   },
 
   toggleMode: () => {
-    const next = get().activeMode === "academic" ? "finance" : "academic";
+    const idx = MODE_ORDER.indexOf(get().activeMode);
+    const next = MODE_ORDER[(idx + 1) % MODE_ORDER.length];
     get().setActiveMode(next);
   },
 }));
