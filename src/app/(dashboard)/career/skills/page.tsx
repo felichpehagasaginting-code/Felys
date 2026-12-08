@@ -141,3 +141,38 @@ export default function CareerSkillsPage() {
         </div>
       </div>
 
+      {/* Skills List */}
+      {skills.length > 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {skills.map((sk) => {
+            const pct = sk.targetHours > 0 ? Math.min(100, Math.round((sk.loggedHours / sk.targetHours) * 100)) : 0;
+            const lvl = LEVEL_LABELS[sk.level];
+            return (
+              <div
+                key={sk.id}
+                className="p-4 sm:p-5 rounded-3xl bg-surface border border-border shadow-soft space-y-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-sm font-extrabold text-foreground">{sk.name}</h3>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${lvl.badge}`}>
+                        {lvl.label}
+                      </span>
+                    </div>
+                    <span className="text-[11px] text-muted">{sk.category}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => deleteSkill(sk.id)}
+                    className="p-1.5 rounded-lg text-muted hover:text-[#FF7A85]"
+                    aria-label="Hapus skill"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex justify-between text-[11px] font-semibold text-muted">
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="w-3 h-3 text-[#3B82F6]" />
