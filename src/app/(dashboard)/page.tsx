@@ -19,10 +19,13 @@ import {
   Wallet,
   Clock,
   FolderGit2,
+  FolderKanban,
+  Award,
 } from "lucide-react";
 import { TeamWorkspaceModal } from "@/components/academic/TeamWorkspaceModal";
 import { useModeStore } from "@/stores/use-mode-store";
 import { useDataStore } from "@/stores/use-data-store";
+import { useCareerStore } from "@/stores/use-career-store";
 import { useAuthStore } from "@/stores/use-auth-store";
 import { TaskCard } from "@/components/academic/TaskCard";
 import { TransactionCard } from "@/components/finance/TransactionCard";
@@ -33,6 +36,8 @@ import { motion } from "framer-motion";
 const DonutExpenseChart = dynamic(() => import("@/components/finance/DonutExpenseChart").then((m) => m.DonutExpenseChart), { ssr: false, loading: () => <ChartSkeleton /> });
 const ReceiptScanModal = dynamic(() => import("@/components/finance/ReceiptScanModal").then((m) => m.ReceiptScanModal), { ssr: false });
 const NumpadQuickEntry = dynamic(() => import("@/components/finance/NumpadQuickEntry").then((m) => m.NumpadQuickEntry), { ssr: false });
+const CareerDashboardSection = dynamic(() => import("@/components/career/CareerDashboardSection").then((m) => m.CareerDashboardSection), { ssr: false });
+const OpportunityFormModal = dynamic(() => import("@/components/career/OpportunityFormModal").then((m) => m.OpportunityFormModal), { ssr: false });
 import { InsightCard } from "@/components/ai/InsightCard";
 import { NLPQuickBar } from "@/components/shared/NLPQuickBar";
 import { RecurringBillsModal } from "@/components/finance/RecurringBillsModal";
@@ -47,6 +52,7 @@ import { Button } from "@/components/ui/Button";
 import { TaskFormModal } from "@/components/academic/TaskFormModal";
 import { formatCurrencyIDR, getBudgetStatusConfig } from "@/lib/utils";
 import { Task } from "@/types/academic";
+import type { CareerOpportunity } from "@/types/career";
 import { Reveal } from "@/components/shared/Reveal";
 import { Collapsible } from "@/components/shared/Collapsible";
 import { ensureGsap, prefersReducedMotion } from "@/lib/motion/gsap-setup";
@@ -64,9 +70,12 @@ export default function DashboardPage() {
     getMonthlyBudgetSummary,
     getTotalNetWorth,
   } = useDataStore();
+  const { opportunities, targetRole } = useCareerStore();
 
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [taskToEdit, setTaskToEdit] = useState<Task | null>(null);
+  const [isCareerModalOpen, setIsCareerModalOpen] = useState(false);
+  const [oppToEdit, setOppToEdit] = useState<CareerOpportunity | null>(null);
   const [isFinanceModalOpen, setIsFinanceModalOpen] = useState(false);
   const [isScanModalOpen, setIsScanModalOpen] = useState(false);
   const [isRecurringModalOpen, setIsRecurringModalOpen] = useState(false);
@@ -140,6 +149,8 @@ export default function DashboardPage() {
     return <DashboardLayoutSkeleton mode={activeMode} />;
   }
 
+  const activeOpportunities = opportunities.filter((o) => o.stage !== "rejected");
+
   const handleEditTask = (task: Task) => {
     setTaskToEdit(task);
     setIsTaskModalOpen(true);
@@ -148,6 +159,16 @@ export default function DashboardPage() {
   const handleCreateTask = () => {
     setTaskToEdit(null);
     setIsTaskModalOpen(true);
+  };
+
+  const handleEditOpportunity = (opp: CareerOpportunity) => {
+    setOppToEdit(opp);
+    setIsCareerModalOpen(true);
+  };
+
+  const handleCreateOpportunity = () => {
+    setOppToEdit(null);
+    setIsCareerModalOpen(true);
   };
 
   return (
@@ -177,7 +198,9 @@ export default function DashboardPage() {
           <p className="hero-sub text-xs sm:text-sm text-muted max-w-xl leading-relaxed">
             {activeMode === "academic"
               ? `Kamu memiliki ${activeTasks.length} tugas aktif dan ${completedTodayCount} tugas tuntas. Fokus satu per satu, ya!`
-              : `Total aset bersih aktifmu ${formatCurrencyIDR(totalNetWorth)}. Jaga pengeluaran tetap terkontrol hari ini.`}
+              : activeMode === "career"
+                ? `Ada ${activeOpportunities.length} peluang karier aktif${targetRole ? ` menuju target ${targetRole}` : ""}. Pastikan jadwal tes tidak bentrok kelas kuliah!`
+                : `Total aset bersih aktifmu ${formatCurrencyIDR(totalNetWorth)}. Jaga pengeluaran tetap terkontrol hari ini.`}
           </p>
         </div>
 
@@ -209,6 +232,30 @@ export default function DashboardPage() {
               >
                 <Plus className="w-4 h-4" />
                 <span>Tambah Tugas</span>
+              </Button>
+            </div>
+          ) : activeMode === "career" ? (
+            <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+              <Link href="/career/portfolio" className="w-full sm:w-auto">
+                <Button variant="secondary" size="md" className="rounded-2xl w-full sm:w-auto">
+                  <FolderKanban className="w-4 h-4 text-[#3B82F6]" />
+                  <span>Portofolio</span>
+                </Button>
+              </Link>
+              <Link href="/career/skills" className="w-full sm:w-auto">
+                <Button variant="secondary" size="md" className="rounded-2xl w-full sm:w-auto">
+                  <Award className="w-4 h-4 text-[#3B82F6]" />
+                  <span>Skill</span>
+                </Button>
+              </Link>
+              <Button
+                onClick={handleCreateOpportunity}
+                variant="career"
+                size="md"
+                className="rounded-2xl w-full sm:w-auto font-bold shadow-soft"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Peluang Baru</span>
               </Button>
             </div>
           ) : (
@@ -609,12 +656,31 @@ export default function DashboardPage() {
         </div>
       )}
 
+      {/* ========================================================================= */}
+      {/* SECTION C: MODE CAREER & PORTOFOLIO (TRI-MODE INSIGHTFUL HUB) */}
+      {/* ========================================================================= */}
+      {activeMode === "career" && (
+        <div className="space-y-8 animate-in fade-in-50 duration-300">
+          <CareerDashboardSection
+            onOpenNewOpportunity={handleCreateOpportunity}
+            onEditOpportunity={handleEditOpportunity}
+          />
+        </div>
+      )}
+
       {/* Global Modals (Zero Feature Reduction) */}
       <TaskFormModal
         isOpen={isTaskModalOpen}
         onClose={() => setIsTaskModalOpen(false)}
         taskToEdit={taskToEdit}
       />
+      {isCareerModalOpen && (
+        <OpportunityFormModal
+          isOpen={isCareerModalOpen}
+          onClose={() => setIsCareerModalOpen(false)}
+          opportunityToEdit={oppToEdit}
+        />
+      )}
       <NumpadQuickEntry
         isOpen={isFinanceModalOpen}
         onClose={() => setIsFinanceModalOpen(false)}
