@@ -513,3 +513,37 @@ export function OpportunityFormModal({
                 </div>
               </div>
 
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
+                <Button type="button" variant="ghost" size="sm" onClick={requestClose}>
+                  Batal
+                </Button>
+                <Button
+                  type="submit"
+                  variant="career"
+                  size="sm"
+                  isLoading={isSubmitting}
+                  loadingText="Menyimpan..."
+                  className="rounded-xl font-bold"
+                >
+                  <Check className="w-4 h-4" />
+                  <span>{opportunityToEdit ? "Perbarui" : "Simpan Peluang"}</span>
+                </Button>
+              </div>
+            </form>
+          </div>
+        </ModalContent>
+      </Modal>
+
+      <ConfirmDialog
+        isOpen={showDiscardConfirm}
+        onClose={cancelDiscard}
+        onConfirm={confirmDiscard}
+        variant="warning"
+        title="Buang perubahan peluang?"
+        description="Data peluang yang sedang kamu isi belum disimpan."
+        confirmText="Ya, Buang"
+        cancelText="Lanjut Mengisi"
+      />
+    </>
+  );
+}
