@@ -115,3 +115,43 @@ export default function CareerPortfolioPage() {
       toast.success("Ringkasan CV ATS (PDF) berhasil diunduh!");
     } catch {
       toast.error("Gagal membuat PDF CV.");
+    } finally {
+      setIsExportingPdf(false);
+    }
+  };
+
+  return (
+    <div className="space-y-5 sm:space-y-6">
+      <CareerNavTabs />
+
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl sm:text-3xl font-extrabold text-foreground tracking-tight flex items-center gap-2">
+            <FolderKanban className="w-6 h-6 sm:w-7 sm:h-7 text-[#3B82F6]" />
+            <span>Portofolio &amp; Ringkasan CV</span>
+          </h1>
+          <p className="text-xs sm:text-sm text-muted mt-0.5">
+            Kumpulkan proyek kuliah, organisasi, dan sertifikat — siap cetak ke CV ATS PDF 1 klik.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            isLoading={isExportingPdf}
+            loadingText="Menyiapkan CV..."
+            onClick={handleDownloadCv}
+            className="rounded-2xl text-xs"
+          >
+            <FileText className="w-3.5 h-3.5 text-[#3B82F6]" />
+            <span>Unduh CV PDF (ATS)</span>
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="career"
+            onClick={() => setIsAddOpen(true)}
+            className="rounded-2xl text-xs font-bold"
+          >
