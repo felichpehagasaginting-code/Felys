@@ -116,3 +116,33 @@ export const useCareerStore = create<CareerState>((set, get) => ({
       opportunities: [],
       portfolio: [],
       skills: [],
+      targetRole: "Software Engineer / Tech Intern",
+      isFirestoreReady: false,
+    });
+    if (typeof window !== "undefined") {
+      try {
+        Object.values(KEYS).forEach((k) => localStorage.removeItem(k));
+      } catch {
+        // ignore
+      }
+    }
+  },
+
+  setTargetRole: async (role) => {
+    const clean = role.trim();
+    if (!clean) return;
+    set({ targetRole: clean });
+    saveLocal(KEYS.targetRole, clean);
+    const uid = getCurrentUserId();
+    if (uid) {
+      await CareerRepo.saveTargetRole(uid, clean).catch((e) =>
+        console.warn("[Career sync] setTargetRole:", e)
+      );
+    }
+  },
+
+  addOpportunity: async (data) => {
+    const nowIso = new Date().toISOString();
+    const item: CareerOpportunity = {
+      ...data,
+      id: `opp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
