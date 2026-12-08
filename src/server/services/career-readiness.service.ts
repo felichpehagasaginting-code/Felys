@@ -158,3 +158,35 @@ export function suggestFreeSlotsForDay(
     }
   }
 
+  busy.sort((a, b) => a.start - b.start);
+
+  const dayStart = 8 * 60;
+  const dayEnd = 20 * 60;
+  const slots: string[] = [];
+  let cursor = dayStart;
+
+  for (const block of busy) {
+    if (block.start - cursor >= durationMinutes) {
+      slots.push(`${formatMinutesToHHMM(cursor)}–${formatMinutesToHHMM(block.start)}`);
+    }
+    cursor = Math.max(cursor, block.end);
+  }
+  if (dayEnd - cursor >= durationMinutes) {
+    slots.push(`${formatMinutesToHHMM(cursor)}–${formatMinutesToHHMM(dayEnd)}`);
+  }
+
+  return slots.slice(0, 3);
+}
+
+/**
+ * Menghitung Career Readiness Score (0–100) secara deterministik:
+ * 35% skill progression + 30% portofolio + 20% kelengkapan berkas lamaran + 15% aktivitas pipeline.
+ */
+export function calculateCareerReadiness(
+  opportunities: CareerOpportunity[],
+  portfolio: PortfolioItem[],
+  skills: CareerSkill[]
+): CareerReadinessSummary {
+  // 1. Skill Score (max 35)
+  const skillAvg =
+    skills.length > 0
