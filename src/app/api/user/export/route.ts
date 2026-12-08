@@ -23,6 +23,9 @@ const EXPORTABLE_COLLECTIONS = [
   "ai_messages",
   "pomodoro_sessions",
   "notes",
+  "career_opportunities",
+  "career_portfolio",
+  "career_skills",
 ];
 
 const MAX_DOCS_PER_COLLECTION = 5000;
