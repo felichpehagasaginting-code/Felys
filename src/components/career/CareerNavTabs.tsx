@@ -25,3 +25,30 @@ export function CareerNavTabs() {
       icon: Briefcase,
       badge: interviewCount > 0 ? interviewCount : undefined,
     },
+    {
+      label: "Portofolio & CV",
+      href: "/career/portfolio",
+      icon: FolderKanban,
+      badge: portfolio.length > 0 ? portfolio.length : undefined,
+    },
+    {
+      label: "Skill Roadmap",
+      href: "/career/skills",
+      icon: Award,
+      badge: skills.length > 0 ? skills.length : undefined,
+    },
+  ];
+
+  return (
+    <div className="w-full overflow-x-auto no-scrollbar pb-1">
+      <div className="flex items-center gap-1.5 p-1 bg-[#E5EEFA] dark:bg-[#1C283B] rounded-2xl w-full sm:w-fit min-w-max">
+        {tabs.map((tab) => {
+          const Icon = tab.icon;
+          const isActive = pathname === tab.href;
+
+          return (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              aria-current={isActive ? "page" : undefined}
+              className={cn(
