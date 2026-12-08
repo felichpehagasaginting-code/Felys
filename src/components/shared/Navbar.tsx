@@ -29,7 +29,7 @@ import { Button } from "@/components/ui/Button";
 import { IOSSlider } from "@/components/ui/IOSSlider";
 import { IOSSegmentedControl } from "@/components/ui/IOSSegmentedControl";
 import { FelysLogo } from "./FelysLogo";
-import { useModeStore } from "@/stores/use-mode-store";
+import { useModeStore, AppMode } from "@/stores/use-mode-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useAuthStore } from "@/stores/use-auth-store";
 import { usePomodoroStore } from "@/stores/use-pomodoro-store";
@@ -164,12 +164,30 @@ export function Navbar({ onOpenQuickAdd, onOpenCommandPalette, onOpenHelp }: Nav
             <Button
               onClick={onOpenQuickAdd}
               size="sm"
-              variant={activeMode === "academic" ? "academic" : "finance"}
+              variant={
+                activeMode === "academic"
+                  ? "academic"
+                  : activeMode === "finance"
+                    ? "finance"
+                    : "career"
+              }
               className="hidden sm:inline-flex group"
-              title={activeMode === "academic" ? "Tambah Tugas Baru (Tekan N)" : "Catat Keuangan Baru (Tekan N)"}
+              title={
+                activeMode === "academic"
+                  ? "Tambah Tugas Baru (Tekan N)"
+                  : activeMode === "finance"
+                    ? "Catat Keuangan Baru (Tekan N)"
+                    : "Tambah Peluang Karier Baru (Tekan N)"
+              }
             >
               <Plus className="w-4 h-4 transition-transform duration-300 group-hover:rotate-90" />
-              <span>{activeMode === "academic" ? "Tugas Baru" : "Catat Uang"}</span>
+              <span>
+                {activeMode === "academic"
+                  ? "Tugas Baru"
+                  : activeMode === "finance"
+                    ? "Catat Uang"
+                    : "Peluang Baru"}
+              </span>
               <kbd className="hidden xl:inline-block ml-0.5 px-1.5 py-0.5 rounded bg-white/20 text-[9px] font-mono">
                 N
               </kbd>
@@ -307,7 +325,7 @@ export function Navbar({ onOpenQuickAdd, onOpenCommandPalette, onOpenHelp }: Nav
                   <span className="text-[10px] font-bold text-muted uppercase tracking-wider block">
                     Ganti Mode
                   </span>
-                  <IOSSegmentedControl<"academic" | "finance">
+                  <IOSSegmentedControl<AppMode>
                     options={[
                       {
                         id: "academic",
@@ -317,9 +335,15 @@ export function Navbar({ onOpenQuickAdd, onOpenCommandPalette, onOpenHelp }: Nav
                       },
                       {
                         id: "finance",
-                        label: "Finansial",
+                        label: "Finance",
                         activeColor: "bg-[#7FE3C0]",
                         activeTextColor: "text-[#0F3E30] dark:text-[#0F3E30]",
+                      },
+                      {
+                        id: "career",
+                        label: "Career",
+                        activeColor: "bg-[#3B82F6]",
+                        activeTextColor: "text-white",
                       },
                     ]}
                     value={activeMode}
