@@ -97,3 +97,27 @@ export async function GET(req: Request) {
         }));
 
         items = [...CURATED_FALLBACK, ...remoteItems];
+        memoryCache = { fetchedAt: Date.now(), items };
+      } else {
+        items = CURATED_FALLBACK;
+      }
+    } catch {
+      items = CURATED_FALLBACK;
+    }
+  }
+
+  const filtered = q
+    ? items.filter(
+        (i) =>
+          i.role.toLowerCase().includes(q) ||
+          i.company.toLowerCase().includes(q) ||
+          i.category.toLowerCase().includes(q) ||
+          i.tags.some((t) => t.toLowerCase().includes(q))
+      )
+    : items;
+
+  return NextResponse.json(
+    { success: true, data: filtered },
+    { status: 200, headers: { "Cache-Control": "public, max-age=300" } }
+  );
+}
