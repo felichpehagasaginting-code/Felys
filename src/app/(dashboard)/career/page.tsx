@@ -97,3 +97,36 @@ export default function CareerPipelinePage() {
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl sm:text-3xl font-extrabold text-foreground tracking-tight flex items-center gap-2">
+            <Briefcase className="w-6 h-6 sm:w-7 sm:h-7 text-[#3B82F6]" />
+            <span>Pipeline Peluang &amp; Karier</span>
+          </h1>
+          <p className="text-xs sm:text-sm text-muted mt-0.5">
+            Kelola lamaran magang, beasiswa, &amp; lomba — otomatis cek bentrok jadwal kuliah.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant={viewTab === "explore" ? "career" : "secondary"}
+            onClick={() => setViewTab(viewTab === "pipeline" ? "explore" : "pipeline")}
+            className="rounded-2xl text-xs"
+          >
+            <Globe className="w-3.5 h-3.5" />
+            <span>{viewTab === "explore" ? "Kembali ke Pipeline" : "Explore Peluang"}</span>
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="career"
+            onClick={() => {
+              setOppToEdit(null);
+              setIsModalOpen(true);
+            }}
+            className="rounded-2xl text-xs font-bold"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Peluang Baru</span>
