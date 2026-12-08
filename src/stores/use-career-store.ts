@@ -176,3 +176,32 @@ export const useCareerStore = create<CareerState>((set, get) => ({
   },
 
   updateOpportunityStage: async (id, stage) => {
+    await get().updateOpportunity(id, { stage });
+  },
+
+  toggleChecklistItem: async (opportunityId, itemId) => {
+    const opp = get().opportunities.find((o) => o.id === opportunityId);
+    if (!opp) return;
+    const checklist = opp.checklist.map((c) =>
+      c.id === itemId ? { ...c, isDone: !c.isDone } : c
+    );
+    await get().updateOpportunity(opportunityId, { checklist });
+  },
+
+  deleteOpportunity: async (id) => {
+    const next = get().opportunities.filter((o) => o.id !== id);
+    set({ opportunities: next });
+    saveLocal(KEYS.opportunities, next);
+    const uid = getCurrentUserId();
+    if (uid) {
+      await CareerRepo.deleteOpportunity(uid, id);
+    }
+  },
+
+  addPortfolioItem: async (data) => {
+    const nowIso = new Date().toISOString();
+    const item: PortfolioItem = {
+      ...data,
+      id: `port_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      createdAt: nowIso,
+      updatedAt: nowIso,
