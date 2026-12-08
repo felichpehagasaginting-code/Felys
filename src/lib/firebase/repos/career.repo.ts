@@ -49,3 +49,29 @@ export const CareerRepo = {
 
   async deleteOpportunity(userId: string, id: string): Promise<void> {
     await deleteDoc(doc(db, "users", userId, "career_opportunities", id));
+  },
+
+  // --- PORTFOLIO ---
+  subscribePortfolio(userId: string, cb: (items: PortfolioItem[]) => void): Unsubscribe {
+    const ref = collection(db, "users", userId, "career_portfolio");
+    return onSnapshot(
+      ref,
+      (snap) => {
+        const list: PortfolioItem[] = snap.docs.map((d) => ({
+          ...(d.data() as Omit<PortfolioItem, "id">),
+          id: d.id,
+        }));
+        cb(list);
+      },
+      (err) => console.warn("Career portfolio listener error:", err)
+    );
+  },
+
+  async savePortfolio(userId: string, item: PortfolioItem): Promise<void> {
+    const ref = doc(db, "users", userId, "career_portfolio", item.id);
+    const { id: _id, ...rest } = item;
+    await setDoc(ref, cleanData(rest as Record<string, unknown>), { merge: true });
+  },
+
+  async deletePortfolio(userId: string, id: string): Promise<void> {
+    await deleteDoc(doc(db, "users", userId, "career_portfolio", id));
