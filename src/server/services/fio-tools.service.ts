@@ -1215,3 +1215,76 @@ export function createFioCrudTools(
 
         return {
           ok: true,
+          id: ref.id,
+          company: company.trim(),
+          role: role.trim(),
+          stage: resolvedStage,
+          hasClassConflict: scheduleConflicts.length > 0,
+          scheduleConflicts,
+          suggestedFreeSlots,
+        };
+      },
+    }),
+
+    update_career_opportunity: tool({
+      description:
+        "Memperbarui tahap, jadwal interview/tes, deadline, atau uang saku pada peluang karier yang sudah ada. Otomatis cek bentrok kelas kuliah jika jadwal interview diubah.",
+      parameters: z.object({
+        opportunityQuery: z.string().min(1).describe("Nama perusahaan, role, atau ID peluang karier"),
+        stage: z
+          .enum(["wishlist", "applied", "test_interview", "offer", "accepted", "rejected"])
+          .optional(),
+        deadlineIso: z.string().optional(),
+        interviewDateIso: z
+          .string()
+          .optional()
+          .describe("Jadwal tes/interview baru format YYYY-MM-DDTHH:mm (WIB)"),
+        interviewDurationMinutes: z.number().int().min(15).max(480).optional(),
+        estimatedStipend: z.number().min(0).max(500_000_000).optional(),
+        notes: z.string().max(500).optional(),
+      }),
+      execute: async ({
+        opportunityQuery,
+        stage,
+        deadlineIso,
+        interviewDateIso,
+        interviewDurationMinutes,
+        estimatedStipend,
+        notes,
+      }) => {
+        const snap = await userRef.collection("career_opportunities").get();
+        const docs: NamedDoc[] = snap.docs.map((d) => {
+          const data = d.data() as Record<string, unknown>;
+          return {
+            id: d.id,
+            label: `${String(data.company || "")} ${String(data.role || "")}`.trim() || d.id,
+            data,
+          };
+        });
+        const resolved = resolveByNameOrId(docs, opportunityQuery);
+        if (resolved.status !== "found") {
+          return {
+            ok: false,
+            error:
+              resolved.status === "ambiguous"
+                ? `Ditemukan beberapa peluang cocok untuk "${opportunityQuery}".`
+                : `Peluang karier "${opportunityQuery}" tidak ditemukan.`,
+            candidates: resolved.status === "ambiguous" ? resolved.candidates : undefined,
+          };
+        }
+
+        const updates: Record<string, unknown> = { updatedAt: new Date().toISOString() };
+        if (stage) updates.stage = stage;
+        if (deadlineIso !== undefined) updates.deadline = deadlineIso;
+        if (interviewDateIso !== undefined) updates.interviewDate = interviewDateIso;
+        if (interviewDurationMinutes !== undefined)
+          updates.interviewDurationMinutes = interviewDurationMinutes;
+        if (estimatedStipend !== undefined)
+          updates.estimatedStipend = Math.round(estimatedStipend);
+        if (notes !== undefined) updates.notes = notes.trim();
+
+        const effectiveInterview =
+          interviewDateIso !== undefined
+            ? interviewDateIso
+            : typeof resolved.item.data.interviewDate === "string"
+              ? resolved.item.data.interviewDate
