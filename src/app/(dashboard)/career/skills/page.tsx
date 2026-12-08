@@ -176,3 +176,39 @@ export default function CareerSkillsPage() {
                   <div className="flex justify-between text-[11px] font-semibold text-muted">
                     <span className="inline-flex items-center gap-1">
                       <Clock className="w-3 h-3 text-[#3B82F6]" />
+                      {sk.loggedHours} / {sk.targetHours} jam
+                    </span>
+                    <span className="font-bold text-foreground">{pct}%</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-[#3B82F6] transition-all"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 pt-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      logSkillHours(sk.id, 1);
+                      toast.success(`+1 jam latihan dicatat untuk ${sk.name}!`);
+                    }}
+                    className="rounded-xl text-xs"
+                  >
+                    +1 Jam Latihan
+                  </Button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <EmptyState
+          icon={<Award className="w-6 h-6 text-[#3B82F6]" />}
+          title="Belum Ada Skill di Roadmap"
+          description="Tambahkan 3–5 skill kunci untuk target peranmu (misal TypeScript, SQL, Figma, Public Speaking) dan catat progres jam belajarmu."
+          primaryAction={{
