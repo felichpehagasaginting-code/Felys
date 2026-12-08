@@ -6,6 +6,7 @@ import { auth, isFirebaseConfigured } from "@/lib/firebase/client";
 import { useDataStore } from "./use-data-store";
 import { useAIStore } from "./use-ai-store";
 import { usePomodoroStore } from "./use-pomodoro-store";
+import { useCareerStore } from "./use-career-store";
 import { FirestoreService } from "@/lib/firebase/firestore-service";
 import { clearSession } from "@/lib/auth-session-client";
 
@@ -87,6 +88,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       useDataStore.getState().resetDataStore();
       useAIStore.getState().resetAIStore();
       usePomodoroStore.getState().resetPomodoroStore();
+      useCareerStore.getState().resetCareerStore();
     } catch (e) {
       console.error("Sign out error:", e);
     }
@@ -110,6 +112,7 @@ export async function handleAuthStateChange(currentUser: User | null): Promise<v
       useDataStore.getState().resetDataStore();
       useAIStore.getState().resetAIStore();
       usePomodoroStore.getState().resetPomodoroStore();
+      useCareerStore.getState().resetCareerStore();
     }
 
     // 1. Migrate any guest data created before login into this Google account in Firestore
@@ -136,11 +139,13 @@ export async function handleAuthStateChange(currentUser: User | null): Promise<v
     const unsubData = useDataStore.getState().initFirestoreSync(currentUser.uid);
     const unsubAI = useAIStore.getState().initFirestoreSync(currentUser.uid);
     const unsubPomodoro = usePomodoroStore.getState().initFirestoreSync(currentUser.uid);
+    const unsubCareer = useCareerStore.getState().initFirestoreSync(currentUser.uid);
 
     activeSyncUnsubscribe = () => {
       unsubData();
       unsubAI();
       unsubPomodoro();
+      unsubCareer();
     };
 
     // 5. Trigger background user summary metrics update for Firebase Console admin visibility
@@ -158,6 +163,7 @@ export async function handleAuthStateChange(currentUser: User | null): Promise<v
       useDataStore.getState().resetDataStore();
       useAIStore.getState().resetAIStore();
       usePomodoroStore.getState().resetPomodoroStore();
+      useCareerStore.getState().resetCareerStore();
     }
     // Jika murni pengunjung mode tamu (tidak ada bekas pemilik akun), data tamu lokal tetap aman
   }
