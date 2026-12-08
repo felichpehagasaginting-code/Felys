@@ -62,6 +62,24 @@ export interface UserAIContextPayload {
     type: "they_owe_me" | "i_owe_them";
     description?: string;
   }[];
+  career?: {
+    targetRole?: string;
+    portfolioCount?: number;
+    opportunities?: {
+      company: string;
+      role: string;
+      stage: string;
+      deadline?: string | null;
+      interviewDate?: string | null;
+      estimatedStipend?: number | null;
+    }[];
+    skills?: {
+      name: string;
+      level: string;
+      loggedHours?: number;
+      targetHours?: number;
+    }[];
+  };
   lectureDocName?: string;
   lectureDocText?: string;
 }
@@ -175,6 +193,36 @@ export class AIContextService {
         })
         .join("\n");
       sections.push(`[CATATAN UTANG / PIUTANG TEMAN]\n${debtsFormatted}`);
+    }
+
+    // 8. Mode Career & Portofolio (Tri-Mode)
+    if (context.career) {
+      const c = context.career;
+      const lines: string[] = [];
+      if (c.targetRole) lines.push(`- Target Role Karier: ${c.targetRole}`);
+      if (typeof c.portfolioCount === "number") lines.push(`- Jumlah Item Portofolio: ${c.portfolioCount}`);
+      if (c.opportunities && c.opportunities.length > 0) {
+        lines.push("Pipeline Peluang Aktif:");
+        c.opportunities.slice(0, 10).forEach((o, i) => {
+          const extra: string[] = [`Tahap: ${o.stage}`];
+          if (o.deadline) extra.push(`Deadline: ${o.deadline}`);
+          if (o.interviewDate) extra.push(`Tes/Interview: ${o.interviewDate}`);
+          if (o.estimatedStipend) extra.push(`Uang saku: Rp ${o.estimatedStipend.toLocaleString("id-ID")}`);
+          lines.push(`  ${i + 1}. ${o.role} @ ${o.company} (${extra.join(" | ")})`);
+        });
+      }
+      if (c.skills && c.skills.length > 0) {
+        lines.push(
+          "Roadmap Skill: " +
+            c.skills
+              .slice(0, 10)
+              .map((s) => `${s.name} [${s.level}${s.targetHours ? ` ${s.loggedHours || 0}/${s.targetHours}j` : ""}]`)
+              .join(", ")
+        );
+      }
+      if (lines.length > 0) {
+        sections.push(`[MODE CAREER & PORTOFOLIO]\n${lines.join("\n")}`);
+      }
     }
 
     return sections.join("\n\n");
