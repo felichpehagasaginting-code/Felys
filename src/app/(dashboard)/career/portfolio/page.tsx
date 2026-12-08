@@ -194,3 +194,42 @@ export default function CareerPortfolioPage() {
               className="p-5 rounded-3xl bg-surface border border-border shadow-soft flex flex-col justify-between gap-3"
             >
               <div className="space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#E8F1FF] dark:bg-[#1E2B42] text-[#2563EB] dark:text-[#60A5FA] text-[10px] font-bold">
+                    {CATEGORY_LABELS[item.category]}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    {item.link && (
+                      <a
+                        href={item.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-1.5 rounded-lg text-muted hover:text-[#3B82F6]"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setItemToDelete(item)}
+                      className="p-1.5 rounded-lg text-muted hover:text-[#FF7A85]"
+                      aria-label="Hapus item portofolio"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="text-sm sm:text-base font-extrabold text-foreground">
+                    {item.title}
+                  </h3>
+                  {(item.organization || item.period) && (
+                    <p className="text-[11px] font-semibold text-muted mt-0.5">
+                      {[item.organization, item.period].filter(Boolean).join(" • ")}
+                    </p>
+                  )}
+                </div>
+
+                <p className="text-xs text-muted leading-relaxed">{item.description}</p>
+                {item.impact && (
