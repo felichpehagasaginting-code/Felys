@@ -5,7 +5,7 @@ import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary" | "ghost" | "danger" | "academic" | "finance";
+  variant?: "primary" | "secondary" | "ghost" | "danger" | "academic" | "finance" | "career";
   size?: "sm" | "md" | "lg" | "icon";
   isLoading?: boolean;
   loadingText?: string;
@@ -32,6 +32,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       primary: "bg-accent text-white hover:opacity-90 shadow-sm focus:ring-accent",
       academic: "bg-[#7C5CFA] text-white hover:bg-[#6846EB] shadow-sm focus:ring-[#7C5CFA]",
       finance: "bg-[#37B98F] text-white hover:bg-[#2CA17B] shadow-sm focus:ring-[#37B98F]",
+      career: "bg-[#3B82F6] text-white hover:bg-[#2563EB] shadow-sm focus:ring-[#3B82F6]",
       secondary: "bg-surface border border-border text-foreground hover:bg-black/5 dark:hover:bg-white/5 shadow-soft focus:ring-accent",
       ghost: "bg-transparent text-muted hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5 focus:ring-transparent",
       danger: "bg-[#FF7A85] text-white hover:bg-[#FA616E] shadow-sm focus:ring-[#FF7A85]",
