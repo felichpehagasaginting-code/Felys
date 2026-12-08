@@ -20,8 +20,11 @@ import {
   Moon,
   HelpCircle,
   ArrowRight,
+  Briefcase,
+  FolderKanban,
+  Award,
 } from "lucide-react";
-import { useModeStore } from "@/stores/use-mode-store";
+import { useModeStore, AppMode } from "@/stores/use-mode-store";
 import { useThemeStore } from "@/stores/use-theme-store";
 import { cn } from "@/lib/utils";
 
@@ -55,7 +58,7 @@ export function CommandPalette({
   onOpenHelp,
 }: CommandPaletteProps) {
   const router = useRouter();
-  const { activeMode, setActiveMode } = useModeStore();
+  const { activeMode, setActiveMode, toggleMode } = useModeStore();
   const { resolvedTheme, toggleTheme } = useThemeStore();
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -70,7 +73,7 @@ export function CommandPalette({
   }, [isOpen]);
 
   const items: CommandItem[] = useMemo(() => {
-    const go = (href: string, mode?: "academic" | "finance") => {
+    const go = (href: string, mode?: AppMode) => {
       if (mode) setActiveMode(mode);
       router.push(href);
       onClose();
@@ -79,11 +82,16 @@ export function CommandPalette({
     return [
       {
         id: "quick-add",
-        label: activeMode === "academic" ? "Tambah Tugas Baru" : "Catat Transaksi Baru",
+        label:
+          activeMode === "academic"
+            ? "Tambah Tugas Baru"
+            : activeMode === "finance"
+              ? "Catat Transaksi Baru"
+              : "Tambah Peluang Karier Baru",
         hint: "N",
         group: "Aksi Cepat",
         icon: Plus,
-        keywords: "baru tambah tugas transaksi catat",
+        keywords: "baru tambah tugas transaksi catat peluang magang",
         run: () => {
           onClose();
           onQuickAdd();
@@ -106,13 +114,15 @@ export function CommandPalette({
         label:
           activeMode === "academic"
             ? "Beralih ke Mode Keuangan"
-            : "Beralih ke Mode Akademik",
+            : activeMode === "finance"
+              ? "Beralih ke Mode Career"
+              : "Beralih ke Mode Akademik",
         hint: "M",
         group: "Aksi Cepat",
         icon: Repeat,
-        keywords: "mode academic finance kuliah uang",
+        keywords: "mode academic finance career kuliah uang magang",
         run: () => {
-          setActiveMode(activeMode === "academic" ? "finance" : "academic");
+          toggleMode();
           onClose();
         },
       },
@@ -197,6 +207,30 @@ export function CommandPalette({
         run: () => go("/finance/reports", "finance"),
       },
       {
+        id: "nav-career",
+        label: "Career: Pipeline Peluang & Magang",
+        group: "Navigasi",
+        icon: Briefcase,
+        keywords: "career magang internship beasiswa lomba kerja",
+        run: () => go("/career", "career"),
+      },
+      {
+        id: "nav-portfolio",
+        label: "Career: Portofolio & Export CV PDF",
+        group: "Navigasi",
+        icon: FolderKanban,
+        keywords: "portofolio cv proyek sertifikat resume",
+        run: () => go("/career/portfolio", "career"),
+      },
+      {
+        id: "nav-skills",
+        label: "Career: Skill Roadmap & Readiness",
+        group: "Navigasi",
+        icon: Award,
+        keywords: "skill roadmap readiness belajar karier",
+        run: () => go("/career/skills", "career"),
+      },
+      {
         id: "nav-settings",
         label: "Pengaturan, Export Data & Status Sistem",
         group: "Navigasi",
@@ -205,7 +239,7 @@ export function CommandPalette({
         run: () => go("/settings"),
       },
     ];
-  }, [activeMode, resolvedTheme, router, onClose, onQuickAdd, onToggleFio, onOpenHelp, setActiveMode, toggleTheme]);
+  }, [activeMode, resolvedTheme, router, onClose, onQuickAdd, onToggleFio, onOpenHelp, setActiveMode, toggleMode, toggleTheme]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
