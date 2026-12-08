@@ -189,4 +189,63 @@ describe("createFioCrudTools", () => {
     expect(updated).toMatchObject({ ok: true, status: "done" });
     expect(onMutation).toHaveBeenCalledTimes(2);
   });
+
+  it("create_career_opportunity detects class schedule conflict and suggests free slots", async () => {
+    const { db, store } = createFakeAdminDb({
+      "users/u1/courses": {
+        c_sec: {
+          name: "Security Networking",
+          color: "#7C5CFA",
+          sks: 3,
+          schedules: [{ id: "s1", dayOfWeek: 2, startTime: "12:30", endTime: "15:00", room: "Lab B" }],
+        },
+      },
+    });
+    const tools = createFioCrudTools(db, "u1");
+
+    // 2026-12-08 adalah Selasa (dayOfWeek = 2), jam 13:00 bentrok kelas 12:30-15:00
+    const res = await tools.create_career_opportunity.execute(
+      {
+        company: "GoTo",
+        role: "Frontend Intern",
+        interviewDateIso: "2026-12-08T13:00:00",
+        interviewDurationMinutes: 60,
+      },
+      dummyExecCtx
+    );
+
+    expect(res).toMatchObject({
+      ok: true,
+      company: "GoTo",
+      stage: "test_interview",
+      hasClassConflict: true,
+    });
+    expect(res.scheduleConflicts).toHaveLength(1);
+    expect(res.scheduleConflicts[0].courseName).toBe("Security Networking");
+    expect(res.suggestedFreeSlots).toContain("08:00–12:30");
+    expect(store["users/u1/career_opportunities"].size).toBe(1);
+  });
+
+  it("delete_career_opportunity enforces confirmation guard before deleting", async () => {
+    const { db, store } = createFakeAdminDb({
+      "users/u1/career_opportunities": {
+        opp_1: { company: "Shopee", role: "Backend Intern", stage: "applied" },
+      },
+    });
+    const tools = createFioCrudTools(db, "u1");
+
+    const blocked = await tools.delete_career_opportunity.execute(
+      { opportunityQuery: "Shopee", confirmed: false },
+      dummyExecCtx
+    );
+    expect(blocked).toMatchObject({ ok: false, needsConfirmation: true });
+    expect(store["users/u1/career_opportunities"].has("opp_1")).toBe(true);
+
+    const deleted = await tools.delete_career_opportunity.execute(
+      { opportunityQuery: "Shopee", confirmed: true },
+      dummyExecCtx
+    );
+    expect(deleted).toMatchObject({ ok: true, deletedId: "opp_1" });
+    expect(store["users/u1/career_opportunities"].has("opp_1")).toBe(false);
+  });
 });
