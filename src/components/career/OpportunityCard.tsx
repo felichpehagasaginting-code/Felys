@@ -91,3 +91,34 @@ export function OpportunityCard({ opportunity, onEdit }: OpportunityCardProps) {
       });
       await updateOpportunity(opportunity.id, { stipendSyncedToFinance: true });
       triggerHaptic("success");
+      toast.success(
+        `Pemasukan ${formatCurrencyIDR(opportunity.estimatedStipend)} tercatat ke Mode Keuangan!`
+      );
+    } catch {
+      toast.error("Gagal mencatat uang saku ke Keuangan.");
+    } finally {
+      setIsSyncingFinance(false);
+    }
+  };
+
+  return (
+    <>
+      <div className="p-4 sm:p-5 rounded-3xl bg-surface border border-border shadow-soft hover:shadow-card transition-all space-y-3">
+        {/* Top badges + actions */}
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#E8F1FF] dark:bg-[#1E2B42] text-[#2563EB] dark:text-[#60A5FA] text-[10px] font-bold">
+              {TYPE_LABELS[opportunity.type]}
+            </span>
+            <span className={cn("px-2.5 py-0.5 rounded-full text-[10px] font-bold", stageInfo.pillClass)}>
+              {stageInfo.label}
+            </span>
+            {opportunity.workMode && (
+              <span className="px-2 py-0.5 rounded-full bg-background border border-border text-[10px] font-semibold text-muted uppercase">
+                {opportunity.workMode}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1 shrink-0">
+            {opportunity.applyUrl && (
