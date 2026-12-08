@@ -233,3 +233,43 @@ export default function CareerPortfolioPage() {
 
                 <p className="text-xs text-muted leading-relaxed">{item.description}</p>
                 {item.impact && (
+                  <p className="text-xs font-semibold text-[#1F8766] dark:text-[#7FE3C0]">
+                    Impact: {item.impact}
+                  </p>
+                )}
+              </div>
+
+              {item.skills.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-2 border-t border-border/60">
+                  {item.skills.map((s) => (
+                    <span
+                      key={s}
+                      className="px-2 py-0.5 rounded-lg bg-background border border-border text-[10px] font-semibold text-foreground"
+                    >
+                      {s}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <EmptyState
+          icon={<FolderKanban className="w-6 h-6 text-[#3B82F6]" />}
+          title="Portofolio Masih Kosong"
+          description="Simpan proyek kuliah, pengalaman panitia/UKM, atau sertifikat agar siap ekspor ke CV PDF kapan saja."
+          primaryAction={{
+            label: "Tambah Item Portofolio",
+            onClick: () => setIsAddOpen(true),
+            variant: "primary",
+            icon: <Plus className="w-3.5 h-3.5" />,
+          }}
+        />
+      )}
+
+      {/* Add Portfolio Modal */}
+      <Modal open={isAddOpen} onOpenChange={(open) => !open && setIsAddOpen(false)}>
+        <ModalContent title="Tambah Item Portofolio" className="max-w-lg">
+          <form onSubmit={handleCreate} className="space-y-3 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
