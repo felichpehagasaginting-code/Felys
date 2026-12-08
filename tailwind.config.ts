@@ -39,6 +39,11 @@ const config: Config = {
           soft: "#E0FBF2",
           deep: "#37B98F",
         },
+        career: {
+          DEFAULT: "#60A5FA",
+          soft: "#E8F1FF",
+          deep: "#3B82F6",
+        },
         
         // Dynamic active mode tokens (changes with mode)
         accent: {
