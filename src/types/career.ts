@@ -45,3 +45,26 @@ export interface CareerOpportunity {
 
 export type PortfolioCategory = "project" | "organization" | "certificate" | "award";
 
+export interface PortfolioItem {
+  id: string;
+  title: string;
+  category: PortfolioCategory;
+  organization?: string | null;
+  role?: string | null;
+  period?: string | null;
+  description: string;
+  impact?: string | null;
+  skills: string[];
+  link?: string | null;
+  sourceTaskId?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type SkillLevel = "beginner" | "intermediate" | "job_ready";
+
+export interface CareerSkill {
+  id: string;
+  name: string;
+  category: string;
+  level: SkillLevel;
