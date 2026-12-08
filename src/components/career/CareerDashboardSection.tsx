@@ -88,3 +88,33 @@ export function CareerDashboardSection({
           href="/career/portfolio"
           className="p-5 rounded-3xl bg-surface border border-border shadow-soft hover:border-[#3B82F6]/50 transition-all flex flex-col justify-between"
         >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-muted uppercase tracking-wider">
+              Portofolio &amp; Skill
+            </span>
+            <FolderKanban className="w-4 h-4 text-[#3B82F6]" />
+          </div>
+          <div className="mt-2">
+            <span className="text-3xl font-extrabold text-foreground">
+              {portfolio.length} <span className="text-sm font-semibold text-muted">item</span>
+            </span>
+            <p className="text-xs text-muted mt-0.5">{skills.length} skill di roadmap</p>
+          </div>
+        </Link>
+      </div>
+
+      {/* 2. Tri-Mode Insights (Bentrok Kuliah, Deadline & Proyeksi Uang Saku) */}
+      {triInsights.length > 0 && (
+        <div className="space-y-2.5">
+          {triInsights.map((ins) => (
+            <div
+              key={ins.id}
+              className={`p-4 rounded-2xl border flex items-start gap-3 ${
+                ins.severity === "urgent"
+                  ? "bg-[#FFF1F2] dark:bg-[#3A1E24] border-[#FF7A85]/60"
+                  : ins.severity === "warning"
+                    ? "bg-[#FFF7E6] dark:bg-[#382C19] border-[#FFC978]/60"
+                    : "bg-[#E8F1FF]/60 dark:bg-[#1C283B] border-[#3B82F6]/30"
+              }`}
+            >
+              {ins.severity === "urgent" ? (
