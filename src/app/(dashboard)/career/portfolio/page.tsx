@@ -37,3 +37,42 @@ export default function CareerPortfolioPage() {
 
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [itemToDelete, setItemToDelete] = useState<PortfolioItem | null>(null);
+
+  const [title, setTitle] = useState("");
+  const [category, setCategory] = useState<PortfolioCategory>("project");
+  const [organization, setOrganization] = useState("");
+  const [period, setPeriod] = useState("");
+  const [description, setDescription] = useState("");
+  const [impact, setImpact] = useState("");
+  const [skillsInput, setSkillsInput] = useState("");
+  const [link, setLink] = useState("");
+
+  const completedTasks = tasks.filter(
+    (t) =>
+      t.status === "done" &&
+      !portfolio.some((p) => p.sourceTaskId === t.id)
+  );
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim() || !description.trim()) return;
+    await addPortfolioItem({
+      title: title.trim(),
+      category,
+      organization: organization.trim() || null,
+      period: period.trim() || null,
+      description: description.trim(),
+      impact: impact.trim() || null,
+      skills: skillsInput
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      link: link.trim() || null,
+    });
+    setTitle("");
+    setOrganization("");
+    setPeriod("");
+    setDescription("");
+    setImpact("");
+    setSkillsInput("");
