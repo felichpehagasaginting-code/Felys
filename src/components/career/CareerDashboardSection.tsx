@@ -148,3 +148,33 @@ export function CareerDashboardSection({
         </div>
 
         {activeOpps.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {activeOpps.slice(0, 4).map((opp) => (
+              <OpportunityCard key={opp.id} opportunity={opp} onEdit={onEditOpportunity} />
+            ))}
+          </div>
+        ) : (
+          <div className="p-8 text-center rounded-3xl bg-surface border border-border border-dashed space-y-3">
+            <p className="text-sm font-bold text-foreground">
+              Belum ada peluang magang, beasiswa, atau lomba tercatat
+            </p>
+            <p className="text-xs text-muted max-w-md mx-auto">
+              Mulai catat lowongan lewat Smart Capture (paste teks WA/IG / OCR poster), jelajahi tab Explore, atau langsung suruh Fio AI!
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button size="sm" variant="career" onClick={onOpenNewOpportunity} className="rounded-xl">
+                <Plus className="w-4 h-4" />
+                <span>Tambah Peluang Pertama</span>
+              </Button>
+              <Link href="/career">
+                <Button size="sm" variant="secondary" className="rounded-xl">
+                  Explore Peluang Publik
+                </Button>
+              </Link>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
