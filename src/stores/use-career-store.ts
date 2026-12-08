@@ -87,3 +87,32 @@ export const useCareerStore = create<CareerState>((set, get) => ({
     });
     const u2 = CareerRepo.subscribePortfolio(userId, (portfolio) => {
       set({ portfolio });
+      saveLocal(KEYS.portfolio, portfolio);
+      mark("port");
+    });
+    const u3 = CareerRepo.subscribeSkills(userId, (skills) => {
+      set({ skills });
+      saveLocal(KEYS.skills, skills);
+      mark("skills");
+    });
+    const u4 = CareerRepo.subscribeTargetRole(userId, (targetRole) => {
+      if (targetRole) {
+        set({ targetRole });
+        saveLocal(KEYS.targetRole, targetRole);
+      }
+    });
+
+    return () => {
+      clearTimeout(timer);
+      u1();
+      u2();
+      u3();
+      u4();
+    };
+  },
+
+  resetCareerStore: () => {
+    set({
+      opportunities: [],
+      portfolio: [],
+      skills: [],
