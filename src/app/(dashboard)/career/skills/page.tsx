@@ -248,3 +248,38 @@ export default function CareerSkillsPage() {
               <div>
                 <label className="block text-xs font-bold mb-1">Target Jam</label>
                 <input
+                  type="number"
+                  min="1"
+                  max="500"
+                  value={targetHours}
+                  onChange={(e) => setTargetHours(e.target.value)}
+                  className="w-full bg-[#FAF9FC] dark:bg-[#2F2B3A] border border-border rounded-xl px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-bold mb-1">Level Saat Ini</label>
+              <select
+                value={level}
+                onChange={(e) => setLevel(e.target.value as SkillLevel)}
+                className="w-full bg-[#FAF9FC] dark:bg-[#2F2B3A] border border-border rounded-xl px-3 py-2 text-xs"
+              >
+                <option value="beginner">Pemula</option>
+                <option value="intermediate">Menengah</option>
+                <option value="job_ready">Siap Kerja</option>
+              </select>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" size="sm" variant="ghost" onClick={() => setIsAddOpen(false)}>
+                Batal
+              </Button>
+              <Button type="submit" size="sm" variant="career" className="rounded-xl font-bold">
+                Tambah Skill
+              </Button>
+            </div>
+          </form>
+        </ModalContent>
+      </Modal>
+    </div>
+  );
+}
