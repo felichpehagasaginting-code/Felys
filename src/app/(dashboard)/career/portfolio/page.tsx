@@ -312,3 +312,42 @@ export default function CareerPortfolioPage() {
               <div>
                 <label className="block text-xs font-bold mb-1">Periode</label>
                 <input
+                  type="text"
+                  value={period}
+                  onChange={(e) => setPeriod(e.target.value)}
+                  placeholder="Contoh: Sep–Des 2026"
+                  className="w-full bg-[#FAF9FC] dark:bg-[#2F2B3A] border border-border rounded-xl px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-bold mb-1">Deskripsi Singkat *</label>
+              <textarea
+                rows={2}
+                required
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Apa yang kamu bangun/kerjakan?"
+                className="w-full bg-[#FAF9FC] dark:bg-[#2F2B3A] border border-border rounded-xl px-3 py-2 text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold mb-1">Hasil / Impact (Opsional)</label>
+              <input
+                type="text"
+                value={impact}
+                onChange={(e) => setImpact(e.target.value)}
+                placeholder="Contoh: Dipakai 120 mahasiswa & mempercepat pencatatan 3x"
+                className="w-full bg-[#FAF9FC] dark:bg-[#2F2B3A] border border-border rounded-xl px-3 py-2 text-xs"
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold mb-1">Skill / Tech (pisah koma)</label>
+                <input
+                  type="text"
+                  value={skillsInput}
+                  onChange={(e) => setSkillsInput(e.target.value)}
+                  placeholder="Next.js, TypeScript, Figma"
+                  className="w-full bg-[#FAF9FC] dark:bg-[#2F2B3A] border border-border rounded-xl px-3 py-2 text-xs"
+                />
