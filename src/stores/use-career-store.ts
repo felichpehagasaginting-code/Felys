@@ -146,3 +146,33 @@ export const useCareerStore = create<CareerState>((set, get) => ({
     const item: CareerOpportunity = {
       ...data,
       id: `opp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+    const next = [item, ...get().opportunities];
+    set({ opportunities: next });
+    saveLocal(KEYS.opportunities, next);
+    const uid = getCurrentUserId();
+    if (uid) {
+      await CareerRepo.saveOpportunity(uid, item);
+    }
+    return item;
+  },
+
+  updateOpportunity: async (id, updates) => {
+    const nowIso = new Date().toISOString();
+    let target: CareerOpportunity | undefined;
+    const next = get().opportunities.map((o) => {
+      if (o.id !== id) return o;
+      target = { ...o, ...updates, updatedAt: nowIso };
+      return target;
+    });
+    set({ opportunities: next });
+    saveLocal(KEYS.opportunities, next);
+    const uid = getCurrentUserId();
+    if (uid && target) {
+      await CareerRepo.saveOpportunity(uid, target);
+    }
+  },
+
+  updateOpportunityStage: async (id, stage) => {
