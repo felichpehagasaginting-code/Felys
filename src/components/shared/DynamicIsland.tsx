@@ -280,14 +280,9 @@ export function DynamicIsland() {
           damping: 32,
         }}
         onClick={!isExpanded ? toggleExpand : undefined}
-        className={`bg-black/95 dark:bg-[#121110]/98 text-white shadow-2xl border border-white/15 backdrop-blur-2xl overflow-hidden select-none transition-shadow ${
-          isDragging ? "cursor-grabbing scale-105 shadow-2xl" : "cursor-grab"
+        className={`bg-[#1C1A18] text-[#F2EFEA] shadow-float border border-white/10 overflow-hidden select-none transition-shadow ${
+          isDragging ? "cursor-grabbing scale-[1.02]" : "cursor-grab"
         }`}
-        style={{
-          boxShadow: isExpanded
-            ? "0 25px 50px -12px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.15)"
-            : "0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.1)",
-        }}
       >
         <AnimatePresence mode="wait">
           {!isExpanded ? (
@@ -304,41 +299,30 @@ export function DynamicIsland() {
               <div className="flex items-center gap-1.5 shrink-0">
                 <span className="flex items-center justify-center select-none">
                   {mode === "focus" ? (
-                    <Timer className="w-3.5 h-3.5 text-[#7FE3C0]" />
+                    <Timer className="w-3.5 h-3.5 text-[#34D399]" />
                   ) : mode === "short_break" ? (
-                    <Coffee className="w-3.5 h-3.5 text-[#FFC978]" />
+                    <Coffee className="w-3.5 h-3.5 text-[#F59E0B]" />
                   ) : (
-                    <Armchair className="w-3.5 h-3.5 text-[#8EC8FF]" />
+                    <Armchair className="w-3.5 h-3.5 text-[#60A5FA]" />
                   )}
                 </span>
-                {isRunning ? (
-                  <span className="flex h-2 w-2 relative">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#7FE3C0] opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-[#7FE3C0]" />
-                  </span>
-                ) : (
-                  <span className="h-1.5 w-1.5 rounded-full bg-white/40" />
-                )}
+                <span
+                  className={`inline-block rounded-full h-2 w-2 ${
+                    isRunning ? "bg-[#34D399]" : "bg-white/40"
+                  }`}
+                />
               </div>
 
               {/* Center Countdown */}
-              <div className="font-mono font-extrabold text-xs tracking-tight text-white/95">
+              <div className="font-mono font-extrabold text-xs tracking-tight tabular-nums text-white/95">
                 {formatTime(timeLeft)}
               </div>
 
-              {/* Right Mini Equalizer & Pop-Out Quick Button */}
+              {/* Right Mode Tag & Pop-Out Quick Button */}
               <div className="flex items-center gap-1 shrink-0">
-                {isRunning ? (
-                  <div className="flex items-center gap-0.5 h-3">
-                    <span className="w-0.5 h-3 bg-[#7C5CFA] rounded-full animate-pulse" />
-                    <span className="w-0.5 h-2 bg-[#7FE3C0] rounded-full animate-pulse delay-75" />
-                    <span className="w-0.5 h-3.5 bg-[#B69CFF] rounded-full animate-pulse delay-150" />
-                  </div>
-                ) : (
-                  <span className="text-[10px] font-bold text-white/50 tracking-wider">
-                    {mode === "focus" ? "25m" : "5m"}
-                  </span>
-                )}
+                <span className="text-[10px] font-bold text-white/60 tracking-wider">
+                  {mode === "focus" ? "25m" : mode === "short_break" ? "5m" : "15m"}
+                </span>
                 <button
                   type="button"
                   onClick={(e) => {

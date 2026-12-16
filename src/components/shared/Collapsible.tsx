@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown } from "lucide-react";
+import { prefersReducedMotion } from "@/lib/motion/gsap-setup";
 import { cn } from "@/lib/utils";
 
 interface CollapsibleProps {
@@ -17,12 +18,20 @@ interface CollapsibleProps {
 
 /**
  * P7: progressive disclosure — section bisa diciutkan, status tersimpan
- * per perangkat. Mengurangi scroll panjang tanpa menghapus fitur.
+ * per perangkat. Menghormati prefers-reduced-motion.
  */
-export function Collapsible({ storageKey, header, children, defaultOpen = true, className }: CollapsibleProps) {
+export function Collapsible({
+  storageKey,
+  header,
+  children,
+  defaultOpen = true,
+  className,
+}: CollapsibleProps) {
   const [open, setOpen] = useState(defaultOpen);
+  const [reduced, setReduced] = useState(false);
 
   useEffect(() => {
+    setReduced(prefersReducedMotion());
     try {
       const raw = localStorage.getItem(`felys_collapse_${storageKey}`);
       if (raw !== null) setOpen(raw === "1");
@@ -48,10 +57,13 @@ export function Collapsible({ storageKey, header, children, defaultOpen = true, 
           onClick={toggle}
           aria-expanded={open}
           aria-label={open ? "Ciutkan bagian" : "Bentangkan bagian"}
-          className="shrink-0 p-1.5 rounded-full text-muted hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5 transition-all"
+          className="shrink-0 w-10 h-10 rounded-xl flex items-center justify-center text-muted hover:text-foreground hover:bg-subtle transition-colors"
         >
           <ChevronDown
-            className={cn("w-4 h-4 transition-transform duration-300", !open && "-rotate-90")}
+            className={cn(
+              "w-4 h-4 transition-transform duration-200 ease-fluid",
+              !open && "-rotate-90"
+            )}
           />
         </button>
       </div>
@@ -61,7 +73,11 @@ export function Collapsible({ storageKey, header, children, defaultOpen = true, 
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.3, ease: "easeInOut" }}
+            transition={
+              reduced
+                ? { duration: 0 }
+                : { duration: 0.22, ease: [0.32, 0.72, 0, 1] }
+            }
             className="overflow-hidden"
           >
             <div className="pt-3">{children}</div>

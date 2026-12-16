@@ -9,35 +9,30 @@ interface DashboardLayoutSkeletonProps {
 
 export function DashboardLayoutSkeleton({ mode = "academic" }: DashboardLayoutSkeletonProps) {
   return (
-    <div className="space-y-8 max-w-7xl mx-auto pb-12 animate-in fade-in-50 duration-300">
-      {/* 1. Welcoming Hero Banner Skeleton (1:1 with real hero) */}
-      <section className="p-5 sm:p-7 lg:p-8 rounded-[32px] bg-surface border border-border shadow-soft flex flex-col lg:flex-row lg:items-center justify-between gap-6 overflow-hidden">
-        <div className="space-y-3 flex-1 min-w-0">
-          {/* Badge Pill */}
-          <Skeleton className="h-5 w-36 rounded-full" />
-          {/* Greeting Title */}
-          <Skeleton className="h-9 w-64 sm:w-80 rounded-2xl" />
-          {/* Subtitle / Status Summary */}
+    <div className="space-y-8 max-w-6xl mx-auto pb-12">
+      {/* 1. Calm Editorial Header Skeleton (1:1 with real header) */}
+      <section className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-border">
+        <div className="space-y-2 flex-1 min-w-0">
+          <Skeleton className="h-8 w-56 sm:w-72 rounded-xl" />
           <Skeleton className="h-4 w-full max-w-md rounded-lg" />
         </div>
 
-        {/* Action Bar Pills */}
-        <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap shrink-0">
-          <Skeleton className="h-10 w-32 rounded-2xl" />
-          <Skeleton className="h-10 w-28 rounded-2xl" />
-          <Skeleton className="h-10 w-36 rounded-2xl" />
+        <div className="flex items-center gap-2 shrink-0">
+          <Skeleton className="h-9 w-28 rounded-xl" />
+          <Skeleton className="h-9 w-24 rounded-xl" />
         </div>
       </section>
 
       {/* 2. Natural Language Quick Bar Skeleton */}
-      <div className="p-2 sm:p-2.5 rounded-2xl bg-surface border border-border flex items-center gap-3">
-        <Skeleton className="w-8 h-8 rounded-xl shrink-0" />
-        <Skeleton className="h-4 flex-1 rounded-lg" />
-        <Skeleton className="h-7 w-20 rounded-xl shrink-0" />
+      <div className="surface-bezel">
+        <div className="surface-bezel-inner p-2.5 flex items-center gap-3">
+          <Skeleton className="w-6 h-6 rounded-lg shrink-0" />
+          <Skeleton className="h-4 flex-1 rounded-lg" />
+        </div>
       </div>
 
       {/* 3. AI Insight Card Skeleton */}
-      <div className="p-5 sm:p-6 rounded-[28px] bg-surface border border-border shadow-soft space-y-3">
+      <div className="p-5 rounded-2xl bg-surface border border-border space-y-3">
         <div className="flex items-center gap-2.5">
           <Skeleton className="w-8 h-8 rounded-2xl shrink-0" />
           <div className="space-y-1.5 flex-1">
@@ -74,7 +69,7 @@ export function DashboardLayoutSkeleton({ mode = "academic" }: DashboardLayoutSk
             </div>
 
             {/* D-Day Countdown Banner Skeleton */}
-            <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-[#7C5CFA]/15 via-[#B69CFF]/15 to-[#7FE3C0]/15 border border-[#7C5CFA]/30 shadow-soft flex items-center justify-between gap-4">
+            <div className="p-4 sm:p-5 rounded-2xl bg-surface border border-border flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <Skeleton className="w-11 h-11 rounded-2xl shrink-0" />
                 <div className="space-y-1.5">
@@ -196,6 +191,35 @@ export function DashboardLayoutSkeleton({ mode = "academic" }: DashboardLayoutSk
             <TransactionRowSkeleton />
             <TransactionRowSkeleton />
             <TransactionRowSkeleton />
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* MODE CAREER LAYOUT SKELETON */}
+      {/* ========================================================================= */}
+      {mode === "career" && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-5 p-5 rounded-2xl bg-surface border border-border space-y-4">
+              <div className="flex items-center justify-between">
+                <Skeleton className="h-4 w-32 rounded-lg" />
+                <Skeleton className="h-6 w-16 rounded-full" />
+              </div>
+              <Skeleton className="h-9 w-24 rounded-xl" />
+              <Skeleton className="h-2.5 w-full rounded-full" />
+              <Skeleton className="h-3 w-2/3 rounded-lg" />
+            </div>
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <MetricCardSkeleton />
+              <MetricCardSkeleton />
+              <MetricCardSkeleton />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <TaskCardSkeleton />
+            <TaskCardSkeleton />
           </div>
         </div>
       )}

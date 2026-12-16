@@ -38,7 +38,7 @@ export function ScrollProgress() {
     <div className="fixed top-0 left-0 right-0 z-[60] h-[3px] pointer-events-none">
       <div
         ref={ref}
-        className="h-full w-full origin-left bg-gradient-to-r from-[#7C5CFA] via-[#B69CFF] to-[#7FE3C0]"
+        className="h-full w-full origin-left bg-accent-deep transition-colors duration-200"
         style={{ transform: "scaleX(0)" }}
       />
     </div>

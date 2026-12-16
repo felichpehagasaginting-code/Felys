@@ -30,7 +30,7 @@ import { useAuthStore } from "@/stores/use-auth-store";
 import { TaskCard } from "@/components/academic/TaskCard";
 import { TransactionCard } from "@/components/finance/TransactionCard";
 import { ChartSkeleton, DashboardLayoutSkeleton } from "@/components/ui/Skeleton";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 // Heavy components lazy-loaded (recharts/tesseract); chart pakai skeleton anti layout-shift,
 // modal tanpa fallback (tertutup = null, tidak ada visual glitch).
 const DonutExpenseChart = dynamic(() => import("@/components/finance/DonutExpenseChart").then((m) => m.DonutExpenseChart), { ssr: false, loading: () => <ChartSkeleton /> });
@@ -84,18 +84,20 @@ export default function DashboardPage() {
   const [isEmergencyFundOpen, setIsEmergencyFundOpen] = useState(false);
   const [isWorkspaceOpen, setIsWorkspaceOpen] = useState(false);
 
-  // GSAP hero intro: badge pop → sapaan per-huruf (SplitText) → paragraf → tombol stagger
+  // GSAP hero intro: hanya jalan 1x saat halaman siap agar tidak berkedip saat auth resolve
   const heroRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  // Nama instant: Auth user → cache localStorage → fallback.
-  // Tidak lagi menunggu onAuthStateChanged (1–3 dtk) dengan "Mahasiswa".
+  const hasAnimatedHeroRef = useRef(false);
   const displayName =
     user?.displayName?.split(" ")[0] || cachedDisplayName || "Mahasiswa";
+  const isSyncing = authLoading || (!!user && !isFirestoreReady);
 
   useEffect(() => {
+    if (isSyncing || hasAnimatedHeroRef.current) return;
     const hero = heroRef.current;
     const title = titleRef.current;
     if (!hero || !title || prefersReducedMotion()) return;
+    hasAnimatedHeroRef.current = true;
     const { gsap, SplitText } = ensureGsap();
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ defaults: { ease: "power4.out" } });
@@ -103,19 +105,19 @@ export default function DashboardPage() {
       if (SplitText && typeof SplitText.create === "function") {
         try {
           const split = SplitText.create(title, { type: "words,chars", mask: "chars" });
-          tl.from(split.chars, { yPercent: 110, duration: 0.7, stagger: 0.02 }, 0.15);
+          tl.from(split.chars, { yPercent: 110, duration: 0.6, stagger: 0.018 }, 0.08);
         } catch {
-          tl.from(title, { y: 20, opacity: 0, duration: 0.7 }, 0.15);
+          tl.from(title, { y: 16, opacity: 0, duration: 0.55 }, 0.08);
         }
       } else {
-        tl.from(title, { y: 20, opacity: 0, duration: 0.7 }, 0.15);
+        tl.from(title, { y: 16, opacity: 0, duration: 0.55 }, 0.08);
       }
 
-      tl.from(".hero-sub", { y: 14, opacity: 0, duration: 0.6 }, 0.5)
-        .from(".hero-actions > *", { y: 16, opacity: 0, scale: 0.92, duration: 0.5, stagger: 0.07 }, 0.6);
+      tl.from(".hero-sub", { y: 10, opacity: 0, duration: 0.45 }, 0.35)
+        .from(".hero-actions > *", { y: 10, opacity: 0, duration: 0.4, stagger: 0.05 }, 0.42);
     }, hero);
     return () => ctx.revert();
-  }, [displayName]);
+  }, [isSyncing]);
 
   // Time-based greeting
   const getGreeting = () => {
@@ -142,8 +144,6 @@ export default function DashboardPage() {
 
   // High-Fidelity Skeleton Loading:
   // Tampil saat status autentikasi masih dimuat (authLoading) ATAU user login sedang menunggu seluruh 10 listener Firestore selesai sync (isFirestoreReady).
-  const isSyncing = authLoading || (!!user && !isFirestoreReady);
-
   if (isSyncing) {
     return <DashboardLayoutSkeleton mode={activeMode} />;
   }
@@ -279,22 +279,33 @@ export default function DashboardPage() {
       </section>
 
       {/* 2. Natural Language Quick Input Bar */}
-      <Reveal blur>
+      <Reveal>
         <NLPQuickBar />
       </Reveal>
 
       {/* 3. AI Contextual Insight Card (if available) */}
       {insights.length > 0 && (
-        <Reveal y={36} blur>
+        <Reveal y={16}>
           <InsightCard insight={insights[0]} />
         </Reveal>
       )}
 
       {/* ========================================================================= */}
-      {/* SECTION A: MODE AKADEMIK (FOCUSED & SPACIOUS) */}
+      {/* TRI-MODE CONTENT TRANSITION (SEAMLESS SWITCHING) */}
       {/* ========================================================================= */}
-      {activeMode === "academic" && (
-        <div className="space-y-8 animate-in fade-in-50 duration-300">
+      <AnimatePresence mode="wait">
+        {activeMode === "academic" && (
+          <motion.div
+            key="academic"
+            initial={prefersReducedMotion() ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={prefersReducedMotion() ? undefined : { opacity: 0, y: -6 }}
+            transition={{ duration: prefersReducedMotion() ? 0 : 0.18, ease: [0.32, 0.72, 0, 1] }}
+            onAnimationComplete={() => {
+              if (!prefersReducedMotion()) ensureGsap().ScrollTrigger.refresh();
+            }}
+            className="space-y-8"
+          >
           {/* Top Status Grid: Live Class & D-Day Banner */}
           <Reveal className="grid grid-cols-1 lg:grid-cols-2 gap-6" y={36}>
             <LiveClassStatusCard />
@@ -407,14 +418,21 @@ export default function DashboardPage() {
               </Collapsible>
             </Reveal>
           )}
-        </div>
-      )}
+          </motion.div>
+        )}
 
-      {/* ========================================================================= */}
-      {/* SECTION B: MODE KEUANGAN (SPACIOUS & STRUCTURED) */}
-      {/* ========================================================================= */}
-      {activeMode === "finance" && (
-        <div className="space-y-8 animate-in fade-in-50 duration-300">
+        {activeMode === "finance" && (
+          <motion.div
+            key="finance"
+            initial={prefersReducedMotion() ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={prefersReducedMotion() ? undefined : { opacity: 0, y: -6 }}
+            transition={{ duration: prefersReducedMotion() ? 0 : 0.18, ease: [0.32, 0.72, 0, 1] }}
+            onAnimationComplete={() => {
+              if (!prefersReducedMotion()) ensureGsap().ScrollTrigger.refresh();
+            }}
+            className="space-y-8"
+          >
           {/* 1. Multi-Account Grid (Dompet & E-Wallet) */}
           <Reveal>
             <AccountOverviewGrid />
@@ -616,20 +634,28 @@ export default function DashboardPage() {
             )}
             </Collapsible>
           </Reveal>
-        </div>
-      )}
+          </motion.div>
+        )}
 
-      {/* ========================================================================= */}
-      {/* SECTION C: MODE CAREER & PORTOFOLIO (TRI-MODE INSIGHTFUL HUB) */}
-      {/* ========================================================================= */}
-      {activeMode === "career" && (
-        <div className="space-y-8 animate-in fade-in-50 duration-300">
-          <CareerDashboardSection
-            onOpenNewOpportunity={handleCreateOpportunity}
-            onEditOpportunity={handleEditOpportunity}
-          />
-        </div>
-      )}
+        {activeMode === "career" && (
+          <motion.div
+            key="career"
+            initial={prefersReducedMotion() ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={prefersReducedMotion() ? undefined : { opacity: 0, y: -6 }}
+            transition={{ duration: prefersReducedMotion() ? 0 : 0.18, ease: [0.32, 0.72, 0, 1] }}
+            onAnimationComplete={() => {
+              if (!prefersReducedMotion()) ensureGsap().ScrollTrigger.refresh();
+            }}
+            className="space-y-8"
+          >
+            <CareerDashboardSection
+              onOpenNewOpportunity={handleCreateOpportunity}
+              onEditOpportunity={handleEditOpportunity}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Global Modals (Zero Feature Reduction) */}
       <TaskFormModal

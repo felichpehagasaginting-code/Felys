@@ -11,7 +11,7 @@ export function Skeleton({ className, ...props }: SkeletonProps) {
   return (
     <div
       className={cn(
-        "animate-pulse rounded-2xl bg-[#ECE7DF]/70 dark:bg-[#383442]/70",
+        "animate-pulse rounded-xl bg-subtle/80",
         className
       )}
       {...props}
@@ -21,7 +21,7 @@ export function Skeleton({ className, ...props }: SkeletonProps) {
 
 export function MetricCardSkeleton() {
   return (
-    <div className="p-5 rounded-3xl bg-surface border border-border space-y-2">
+    <div className="p-5 rounded-2xl bg-surface border border-border space-y-2">
       <Skeleton className="h-3 w-24 rounded-full" />
       <Skeleton className="h-7 w-36 rounded-xl" />
       <Skeleton className="h-2.5 w-28 rounded-full" />
@@ -31,7 +31,7 @@ export function MetricCardSkeleton() {
 
 export function TaskCardSkeleton() {
   return (
-    <div className="p-4 rounded-3xl bg-surface border border-border space-y-3">
+    <div className="p-4 rounded-2xl bg-surface border border-border space-y-3">
       <div className="flex items-center justify-between">
         <Skeleton className="h-4 w-28 rounded-full" />
         <Skeleton className="h-4 w-16 rounded-full" />

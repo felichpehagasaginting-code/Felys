@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { motion, useMotionValue, useTransform, PanInfo } from "framer-motion";
 import { Check, Trash2 } from "lucide-react";
 import { triggerHaptic } from "@/lib/haptics";
@@ -30,14 +30,24 @@ export function SwipeableCard({
   leftLabel = "Hapus",
   rightIcon = <Check className="w-5 h-5 text-white" />,
   leftIcon = <Trash2 className="w-5 h-5 text-white" />,
-  rightColor = "bg-[#37B98F]",
-  leftColor = "bg-[#FF7A85]",
+  rightColor = "bg-[#157A57]",
+  leftColor = "bg-[#C82838]",
   threshold = 85,
   className,
   disabled = false,
 }: SwipeableCardProps) {
   const x = useMotionValue(0);
   const [hasTriggeredThreshold, setHasTriggeredThreshold] = useState(false);
+  const [isCoarsePointer, setIsCoarsePointer] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(pointer: coarse)");
+    const update = () => setIsCoarsePointer(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
 
   // Opacity transforms for background action layers
   const rightOpacity = useTransform(x, [15, threshold], [0, 1]);
@@ -77,13 +87,13 @@ export function SwipeableCard({
   };
 
   return (
-    <div className={cn("relative overflow-hidden rounded-3xl touch-pan-y select-none", className)}>
+    <div className={cn("relative overflow-hidden rounded-2xl touch-pan-y", className)}>
       {/* Background Reveal Layer: Right Swipe (Green / Selesai) */}
       {onSwipeRight && (
         <motion.div
           style={{ opacity: rightOpacity }}
           className={cn(
-            "absolute inset-0 flex items-center justify-start pl-6 rounded-3xl z-0 transition-colors",
+            "absolute inset-0 flex items-center justify-start pl-6 rounded-2xl z-0 transition-colors",
             rightColor
           )}
         >
@@ -102,7 +112,7 @@ export function SwipeableCard({
         <motion.div
           style={{ opacity: leftOpacity }}
           className={cn(
-            "absolute inset-0 flex items-center justify-end pr-6 rounded-3xl z-0 transition-colors",
+            "absolute inset-0 flex items-center justify-end pr-6 rounded-2xl z-0 transition-colors",
             leftColor
           )}
         >
@@ -118,7 +128,7 @@ export function SwipeableCard({
 
       {/* Foreground Swipeable Card Body */}
       <motion.div
-        drag={disabled ? false : "x"}
+        drag={!disabled && isCoarsePointer ? "x" : false}
         dragDirectionLock
         dragConstraints={{ left: onSwipeLeft ? -130 : 0, right: onSwipeRight ? 130 : 0 }}
         dragElastic={{ left: 0.65, right: 0.65 }}

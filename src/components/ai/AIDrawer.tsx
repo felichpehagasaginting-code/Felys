@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { prefersReducedMotion } from "@/lib/motion/gsap-setup";
 import {
   ArrowUp,
   Wallet,
@@ -497,9 +499,8 @@ export function AIDrawer() {
     closeDrawer();
   };
 
-  if (!isDrawerOpen) return null;
-
   const panelWidthClass = isWideMode ? "w-full sm:w-[540px]" : "w-full sm:w-[400px]";
+  const reducedMotion = prefersReducedMotion();
 
   const panelBody = (
     <aside
@@ -511,7 +512,7 @@ export function AIDrawer() {
         "bg-surface border-l border-border flex flex-col overflow-hidden transition-[width] duration-300 ease-fluid",
         isDesktopDocked
           ? cn("sticky top-0 h-dvh shrink-0 z-20", isWideMode ? "w-[520px]" : "w-[400px]")
-          : cn("fixed inset-y-0 right-0 z-50 shadow-float", panelWidthClass)
+          : cn("h-full shadow-float", panelWidthClass)
       )}
     >
       {/* 1. Operational Header */}
@@ -747,17 +748,40 @@ export function AIDrawer() {
   );
 
   if (isDesktopDocked) {
+    if (!isDrawerOpen) return null;
     return panelBody;
   }
 
   return (
-    <>
-      <div
-        onClick={handleClose}
-        aria-hidden="true"
-        className="fixed inset-0 z-40 bg-black/35 dark:bg-black/55 transition-opacity"
-      />
-      {panelBody}
-    </>
+    <AnimatePresence>
+      {isDrawerOpen && (
+        <>
+          <motion.div
+            key="fio-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reducedMotion ? 0 : 0.18 }}
+            onClick={handleClose}
+            aria-hidden="true"
+            className="fixed inset-0 z-40 bg-black/45 dark:bg-black/65"
+          />
+          <motion.div
+            key="fio-sheet"
+            initial={{ x: "100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "100%" }}
+            transition={
+              reducedMotion
+                ? { duration: 0 }
+                : { duration: 0.26, ease: [0.32, 0.72, 0, 1] }
+            }
+            className="fixed inset-y-0 right-0 z-50 flex max-w-full"
+          >
+            {panelBody}
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
   );
 }
