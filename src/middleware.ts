@@ -32,7 +32,10 @@ export function middleware(req: NextRequest) {
   const res = NextResponse.next();
 
   res.headers.set("X-Content-Type-Options", "nosniff");
-  res.headers.set("X-Frame-Options", "DENY");
+  res.headers.set(
+    "Content-Security-Policy",
+    "frame-ancestors 'self' https: http://localhost:* http://127.0.0.1:*"
+  );
   res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   res.headers.set("Permissions-Policy", "camera=(self), microphone=(), geolocation=()");
   // Firebase signInWithPopup butuh popup tetap bisa berkomunikasi dengan opener.
