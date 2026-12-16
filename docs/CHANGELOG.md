@@ -1,5 +1,13 @@
 # Felys Changelog
 
+## [3.0.1] - 2026-12-16
+
+### UI, UX, Motion & Transition Polish + Dev Kit
+- **Skeleton & Scroll Progress**: Menyelaraskan `Skeleton` & `DashboardLayoutSkeleton` ke header editorial baru + token `bg-subtle`, menambah skeleton `mode === "career"`, serta mengubah `ScrollProgress` ke aksen tunggal mode aktif (`bg-accent-deep`).
+- **Motion & Overlay Performance**: Menghapus `willChange` permanen dan `filter: blur(8px)` di `Reveal`, mengoptimalkan `Collapsible` (`[0.32, 0.72, 0, 1]` + `prefersReducedMotion()`), menghapus `backdrop-blur-sm` di `Modal`, menambah `AnimatePresence` slide-in/out di overlay mobile `AIDrawer`, dan menyelaraskan `DynamicIsland` ke surface solid `#1C1A18`.
+- **Interactive Guard & Tri-Mode Transition**: `SwipeableCard` kini mengaktifkan drag horizontal khusus perangkat sentuh (`(pointer: coarse)`), hero `SplitText` hanya berjalan 1x saat boot selesai, dan perpindahan `activeMode` dibungkus `AnimatePresence`.
+- **Integrasi `felich-dev-kit`**: Memasang `.agents/skills/kit-*`, `.claude/skills/kit-*`, `AGENTS.md`, `CLAUDE.md`, `PROJECT.md`, `HANDOFF.md`, `scripts/check.py`, dan `.githooks/pre-commit`.
+
 ## [3.0.0] - 2026-12-08
 
 ### Mode ke-3: Mode Career & Portfolio (Tri-Mode)
